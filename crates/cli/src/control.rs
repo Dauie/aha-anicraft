@@ -610,7 +610,7 @@ impl Bridge {
             let hello = self.round_trip(token, "hello", json!({}))?;
             if hello.get("protocol").and_then(Value::as_u64).unwrap_or(0) < 2 {
                 self.conn = None;
-                return Err(BridgeError::NotRunning("The AniCraft window that is open is an older version, which can't keep an assistant inside its automation roots. Update AniCraft (Help > Check for Updates), start it again, then try again.".into()));
+                return Err(BridgeError::NotRunning("The open window is an older version that cannot enforce automation roots. Check Aha Store for an Aha Flipbook update, restart, then try again.".into()));
             }
             if let Some(c) = self.conn.as_mut() {
                 c.applies_roots = true;

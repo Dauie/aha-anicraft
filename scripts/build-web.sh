@@ -33,7 +33,7 @@ if command -v rustup >/dev/null && ! rustup target list --installed | grep -qx w
   exit 1
 fi
 
-cargo build -p anicraft --bin anicraft --target wasm32-unknown-unknown --profile "$PROFILE"
+cargo build --locked -p anicraft --bin anicraft --target wasm32-unknown-unknown --profile "$PROFILE"
 
 TARGET_DIR="${CARGO_TARGET_DIR:-$ROOT/target}"
 DIR="$PROFILE"
@@ -43,10 +43,25 @@ OUT="$ROOT/web"
 rm -rf "$OUT"
 mkdir -p "$OUT"
 wasm-bindgen --target web --no-typescript --out-dir "$OUT" --out-name anicraft "$WASM"
-cp packaging/web/index.html "$OUT/index.html"
-cp assets/app-icon/hicolor/128x128/apps/ai.storyteller.anicraft.png "$OUT/anicraft.png"
+cp packaging/web/{index.html,entry.js,editor.css} "$OUT/"
+if [[ "${ANICRAFT_BUILD_CHANNEL:-stable}" == nightly-v1 ]]; then
+  sed 's/Aha Flipbook/Aha Flipbook Nightly/g' packaging/web/index.html > "$OUT/index.html"
+fi
+if [[ "${ANICRAFT_BUILD_CHANNEL:-stable}" == nightly-v1 ]]; then
+  cp assets/app-icon/anicraft-nightly.png "$OUT/anicraft.png"
+else
+  cp assets/app-icon/hicolor/128x128/apps/ai.storyteller.anicraft.png "$OUT/anicraft.png"
+fi
 # The user guide beside the editor: Help › User Guide opens guide/index.html (ADR 0069).
-cargo run -q -p anicraft-cli -- guide --out "$OUT/guide"
+cargo run --locked -q -p anicraft-cli -- guide --out "$OUT/guide"
+
+# Keep third-party notices alongside the static bundle, including built-in fallback faces.
+mkdir -p "$OUT/licenses/assets/app-icon" "$OUT/licenses/docs/legal" "$OUT/licenses/fonts" "$OUT/licenses/icons"
+cp NOTICE LICENSE-MIT LICENSE-APACHE ATTRIBUTION.md "$OUT/licenses/"
+cp assets/app-icon/LICENSE.txt "$OUT/licenses/assets/app-icon/"
+cp docs/legal/third-party-inventory.txt "$OUT/licenses/docs/legal/"
+cp licenses/fonts/{UFL-1.0-Ubuntu-font,LICENSE-Hack,OFL-1.1-NotoEmoji,LICENSE-emoji-icon-font}.txt "$OUT/licenses/fonts/"
+cp licenses/icons/LICENSE-lucide.txt "$OUT/licenses/icons/"
 
 BYTES="$(wc -c <"$OUT/anicraft_bg.wasm" | tr -d ' ')"
 GZIP="$(gzip -9 -c "$OUT/anicraft_bg.wasm" | wc -c | tr -d ' ')"

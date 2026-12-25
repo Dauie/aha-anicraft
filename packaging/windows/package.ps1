@@ -104,13 +104,17 @@ foreach ($check in @(@('anicraft.exe', 2), @('anicraft-cli.exe', 3))) {
 }
 # A Nightly executable carries its own identity and version (build.rs): packaging it as stable
 # would ship a window id and a version the Launcher cannot match, so refuse before staging.
-if ((Get-Item -LiteralPath (Join-Path $Bin 'anicraft.exe')).VersionInfo.ProductName -eq 'AniCraft Nightly') {
-  throw 'a nightly executable cannot be packaged as stable; use nightly.ps1 (package.ps1 -Nightly)'
-}
+. (Join-Path $PSScriptRoot 'studio-identity.ps1')
+$StudioExe = Join-Path $Bin 'anicraft.exe'
+$StudioInfo = (Get-Item -LiteralPath $StudioExe -ErrorAction Stop).VersionInfo
+Assert-StudioGui $StudioInfo $Version 'stable' (Read-StudioHeader $StudioExe) $Machine
 $Stage = Join-Path $TargetDir "windows-package\$Arch"
 Remove-Item -Recurse -Force $Stage -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force -Path $Stage | Out-Null
 Copy-Item (Join-Path $Bin 'anicraft.exe'), (Join-Path $Bin 'anicraft-cli.exe') $Stage
+$StudioExe = Join-Path $Stage 'anicraft.exe'
+$StudioInfo = (Get-Item -LiteralPath $StudioExe -ErrorAction Stop).VersionInfo
+Assert-StudioGui $StudioInfo $Version 'stable' (Read-StudioHeader $StudioExe) $Machine
 
 & (Join-Path $PSScriptRoot 'sign.ps1') (Join-Path $Stage 'anicraft.exe') (Join-Path $Stage 'anicraft-cli.exe')
 

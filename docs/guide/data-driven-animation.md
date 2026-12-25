@@ -100,7 +100,7 @@ symbol shows. 0 is the symbol's first frame; use **Value** to turn your numbers 
 **Bake to Keyframes** (in the Data section, or **Modify › Data › Bake Data to Keyframes**)
 writes what the bindings show as ordinary keyframes and removes the bindings. Every frame looks
 as it did. Bake when you want to adjust keys by hand, or before **Lottie** export, which writes
-keys rather than pictures. The other exports (PNG, GIF, video, HTML canvas, sprite sheets) show
+keys rather than pictures. The other exports (PNG, GIF, HTML canvas, sprite sheets) show
 bindings as they are.
 
 Baking can't cut a motion tween (remove the tween first) or work on an armature layer or a

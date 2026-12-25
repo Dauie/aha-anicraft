@@ -28,7 +28,6 @@ shaders or SDK code).
 | `crates/svg/fixtures/clips-masks-text.svg` | SVG import test drawing (clip paths, a mask, text) | AniCraft contributors | Original work | MIT OR Apache-2.0 |
 | `crates/svg/fixtures/soft-masks-text-paths.svg` | SVG import test drawing (an alpha and a luminance mask, text on a path) | AniCraft contributors | Original work | MIT OR Apache-2.0 |
 | `assets/icons/*.svg` except `anicraft-*` (37 files: tools, transport, layer toggles, folders, guide, image, text, sound, chevrons, plus, trash, copy, ellipsis) | UI icons, stroked by `src/icons.rs` | Lucide Icons and Contributors (some derived from Feather by Cole Bemis) | <https://github.com/lucide-icons/lucide> (`icons/<name>.svg`), copied unchanged from the PhotoCraft sibling project's set (`volume-2.svg` from Lucide 0.512.0; `plus.svg`, `trash.svg`, `copy.svg` and `ellipsis.svg` from Lucide's `main` branch, 2026-11) | ISC (Lucide) and MIT (Feather), [`licenses/icons/LICENSE-lucide.txt`](licenses/icons/LICENSE-lucide.txt) |
-| `assets/app-icon/` (`anicraft.svg`, `anicraft-small.svg` and every render: PNGs, `anicraft.ico`, `hicolor/`) | App icon (engraved rabbit): window, Dock, taskbar, `anicraft.exe`, Help › About | Project owner (ArtCraft team) | Original artwork drawn in ArtCraft for AniCraft, vectorised by `assets/app-icon/trace.py` and rendered by `scripts/icons.sh` | MIT OR Apache-2.0 ([`assets/app-icon/LICENSE.txt`](assets/app-icon/LICENSE.txt)) |
 | `packaging/macos/dmg/` (`background.tiff`, `dmg-layout.DS_Store`) | macOS DMG window background and Finder layout | AniCraft contributors | Original work drawn by `packaging/macos/dmg/generate.py` in the app icon's colours; layout approach as in the PhotoCraft sibling project | MIT OR Apache-2.0 |
 | `docs/guide/images/` (13 screenshots) | User guide (Help › User Guide) | AniCraft contributors | Original work: AniCraft's own screenshots, taken by `scripts/guide-shots.sh` | MIT OR Apache-2.0 |
 | `docs/images/` (screenshots and `sample-animation.gif`) | README | AniCraft contributors | Original work: AniCraft's own screenshots (`--screenshot`) and sample animation (`anicraft-cli gif`) | MIT OR Apache-2.0 |
@@ -40,14 +39,6 @@ shaders or SDK code).
 | `jpeg-encoder` 0.7, through the shared `craft-image-codecs` crate | JPEG export | Volker Ströbel and contributors; portions derived from the Independent JPEG Group's software | <https://github.com/vstroebel/jpeg-encoder> (crates.io) | (MIT OR Apache-2.0) AND IJG, an approved exception; acknowledgement in `NOTICE` |
 | `option-ext` 0.2, through `dirs` in the shared `craft-control` crate | Finding the Documents folder for the default agent folder | Simon Ochsenreither | <https://github.com/soc/option-ext> (crates.io), used unmodified | MPL-2.0, allowed for unmodified third-party crates by the Craft licence standard |
 | Colour theme | UI | AniCraft contributors | Original work (`src/theme.rs`) | MIT OR Apache-2.0 |
-| `docs/brand/artcraft-logo-white.png` | ArtCraft brand mark (wordmark, light ink for dark backgrounds) | ArtCraft Team | storytold/craftrules `assets/brand/` | ArtCraft brand terms (`docs/brand/LICENSE-brand.txt`), not open source |
-| `docs/brand/artcraft-logo-white.svg` | ArtCraft brand mark (wordmark, light ink for dark backgrounds) | ArtCraft Team | storytold/craftrules `assets/brand/` | ArtCraft brand terms (`docs/brand/LICENSE-brand.txt`), not open source |
-| `docs/brand/artcraft-logo.png` | ArtCraft brand mark (wordmark, dark ink for light backgrounds) | ArtCraft Team | storytold/craftrules `assets/brand/` | ArtCraft brand terms (`docs/brand/LICENSE-brand.txt`), not open source |
-| `docs/brand/artcraft-logo.svg` | ArtCraft brand mark (wordmark, dark ink for light backgrounds) | ArtCraft Team | storytold/craftrules `assets/brand/` | ArtCraft brand terms (`docs/brand/LICENSE-brand.txt`), not open source |
-| `docs/brand/artcraft-mark-black.png` | ArtCraft mark (symbol, dark ink for light backgrounds) | ArtCraft Team | storytold/craftrules `assets/brand/` | ArtCraft brand terms (`docs/brand/LICENSE-brand.txt`), not open source |
-| `docs/brand/artcraft-mark-black.svg` | ArtCraft mark (symbol, dark ink for light backgrounds) | ArtCraft Team | storytold/craftrules `assets/brand/` | ArtCraft brand terms (`docs/brand/LICENSE-brand.txt`), not open source |
-| `docs/brand/artcraft-mark.png` | ArtCraft mark (symbol, color) | ArtCraft Team | storytold/craftrules `assets/brand/` | ArtCraft brand terms (`docs/brand/LICENSE-brand.txt`), not open source |
-| `docs/brand/artcraft-mark.svg` | ArtCraft mark (symbol, color) | ArtCraft Team | storytold/craftrules `assets/brand/` | ArtCraft brand terms (`docs/brand/LICENSE-brand.txt`), not open source |
 | `docs/brand/LICENSE-brand.txt` | Brand license terms | ArtCraft Team | craftrules `standards/license-files` | — (licence text) |
 
 ### Test fixtures
@@ -181,3 +172,60 @@ generated inventory is [`docs/legal/third-party-inventory.txt`](docs/legal/third
 ## FreeBSD audio
 
 The FreeBSD build uses [Storytold’s CPAL 0.18.2 fork](https://github.com/storytold/cpal/tree/a75dc0d8110096ce65e925647a25bf90e7943047) (Apache-2.0) with the [pulseaudio 0.3.2 client](https://crates.io/crates/pulseaudio/0.3.2) (MIT). Its licence is in `NOTICE`.
+
+## Aha Flipbook — replacement artwork
+
+Only the files below have been replaced. Earlier descriptions of their drawing, rendering and licences apply to the upstream revisions, not to these bytes. Other authors, screenshots and their grants are unchanged. The original AniCraft Nightly art was credited to @skylartaylor (MIT OR Apache-2.0); the replacement Nightly icons are generated from the Aha Flipbook exports by `scripts/flipbook_icons.py`. No trademark rights are granted.
+
+| Path | Title | Author | Source | Licence | Used for |
+|---|---|---|---|---|---|
+| `assets/app-icon/anicraft-1024.png` | Aha Flipbook application icon | Aha Studio contributors | Original work | MIT OR Apache-2.0 (`LICENSE-MIT`, `LICENSE-APACHE`) | Application artwork |
+| `assets/app-icon/anicraft-macos-512.png` | Aha Flipbook application icon | Aha Studio contributors | Original work | MIT OR Apache-2.0 (`LICENSE-MIT`, `LICENSE-APACHE`) | Application artwork |
+| `assets/app-icon/anicraft-padded-1024.png` | Aha Flipbook application icon | Aha Studio contributors | Original work | MIT OR Apache-2.0 (`LICENSE-MIT`, `LICENSE-APACHE`) | Application artwork |
+| `assets/app-icon/anicraft-small.svg` | Aha Flipbook application icon | Aha Studio contributors | Original work | MIT OR Apache-2.0 (`LICENSE-MIT`, `LICENSE-APACHE`) | Application artwork |
+| `assets/app-icon/anicraft-nightly-1024.png` | Aha Flipbook Nightly icon | Aha Studio contributors | Generated from the Aha Flipbook artwork; see `assets/app-icon/nightly-provenance.json` | MIT OR Apache-2.0 (`LICENSE-MIT`, `LICENSE-APACHE`) | Nightly application artwork |
+| `assets/app-icon/anicraft-nightly.icns` | Aha Flipbook Nightly icon | Aha Studio contributors | Generated from the Aha Flipbook artwork; see `assets/app-icon/nightly-provenance.json` | MIT OR Apache-2.0 (`LICENSE-MIT`, `LICENSE-APACHE`) | Nightly application artwork |
+| `assets/app-icon/anicraft-nightly.ico` | Aha Flipbook Nightly icon | Aha Studio contributors | Generated from the Aha Flipbook artwork; see `assets/app-icon/nightly-provenance.json` | MIT OR Apache-2.0 (`LICENSE-MIT`, `LICENSE-APACHE`) | Nightly application artwork |
+| `assets/app-icon/anicraft-nightly.png` | Aha Flipbook Nightly icon | Aha Studio contributors | Generated from the Aha Flipbook artwork; see `assets/app-icon/nightly-provenance.json` | MIT OR Apache-2.0 (`LICENSE-MIT`, `LICENSE-APACHE`) | Nightly application artwork |
+| `assets/app-icon/anicraft.ico` | Aha Flipbook application icon | Aha Studio contributors | Original work | MIT OR Apache-2.0 (`LICENSE-MIT`, `LICENSE-APACHE`) | Application artwork |
+| `assets/app-icon/anicraft.svg` | Aha Flipbook application icon | Aha Studio contributors | Original work | MIT OR Apache-2.0 (`LICENSE-MIT`, `LICENSE-APACHE`) | Application artwork |
+| `assets/app-icon/hicolor/128x128/apps/ai.storyteller.anicraft.png` | Aha Flipbook application icon | Aha Studio contributors | Original work | MIT OR Apache-2.0 (`LICENSE-MIT`, `LICENSE-APACHE`) | Application artwork |
+| `assets/app-icon/hicolor/16x16/apps/ai.storyteller.anicraft.png` | Aha Flipbook application icon | Aha Studio contributors | Original work | MIT OR Apache-2.0 (`LICENSE-MIT`, `LICENSE-APACHE`) | Application artwork |
+| `assets/app-icon/hicolor/24x24/apps/ai.storyteller.anicraft.png` | Aha Flipbook application icon | Aha Studio contributors | Original work | MIT OR Apache-2.0 (`LICENSE-MIT`, `LICENSE-APACHE`) | Application artwork |
+| `assets/app-icon/hicolor/256x256/apps/ai.storyteller.anicraft.png` | Aha Flipbook application icon | Aha Studio contributors | Original work | MIT OR Apache-2.0 (`LICENSE-MIT`, `LICENSE-APACHE`) | Application artwork |
+| `assets/app-icon/hicolor/32x32/apps/ai.storyteller.anicraft.png` | Aha Flipbook application icon | Aha Studio contributors | Original work | MIT OR Apache-2.0 (`LICENSE-MIT`, `LICENSE-APACHE`) | Application artwork |
+| `assets/app-icon/hicolor/48x48/apps/ai.storyteller.anicraft.png` | Aha Flipbook application icon | Aha Studio contributors | Original work | MIT OR Apache-2.0 (`LICENSE-MIT`, `LICENSE-APACHE`) | Application artwork |
+| `assets/app-icon/hicolor/512x512/apps/ai.storyteller.anicraft.png` | Aha Flipbook application icon | Aha Studio contributors | Original work | MIT OR Apache-2.0 (`LICENSE-MIT`, `LICENSE-APACHE`) | Application artwork |
+| `assets/app-icon/hicolor/64x64/apps/ai.storyteller.anicraft.png` | Aha Flipbook application icon | Aha Studio contributors | Original work | MIT OR Apache-2.0 (`LICENSE-MIT`, `LICENSE-APACHE`) | Application artwork |
+| `assets/app-icon/hicolor/scalable/apps/ai.storyteller.anicraft.svg` | Aha Flipbook application icon | Aha Studio contributors | Original work | MIT OR Apache-2.0 (`LICENSE-MIT`, `LICENSE-APACHE`) | Application artwork |
+| `docs/brand/aha-flipbook-logo-white.png` | Aha Flipbook wordmark | Aha Studio contributors | Original work | MIT OR Apache-2.0 (`LICENSE-MIT`, `LICENSE-APACHE`) | About and documentation |
+| `docs/brand/aha-flipbook-logo-white.svg` | Aha Flipbook wordmark | Aha Studio contributors | Original work | MIT OR Apache-2.0 (`LICENSE-MIT`, `LICENSE-APACHE`) | About and documentation |
+| `docs/brand/aha-flipbook-logo.png` | Aha Flipbook wordmark | Aha Studio contributors | Original work | MIT OR Apache-2.0 (`LICENSE-MIT`, `LICENSE-APACHE`) | About and documentation |
+| `docs/brand/aha-flipbook-logo.svg` | Aha Flipbook wordmark | Aha Studio contributors | Original work | MIT OR Apache-2.0 (`LICENSE-MIT`, `LICENSE-APACHE`) | About and documentation |
+| `docs/brand/aha-flipbook-mark-black.png` | Aha Flipbook mark | Aha Studio contributors | Original work | MIT OR Apache-2.0 (`LICENSE-MIT`, `LICENSE-APACHE`) | About and documentation |
+| `docs/brand/aha-flipbook-mark-black.svg` | Aha Flipbook mark | Aha Studio contributors | Original work | MIT OR Apache-2.0 (`LICENSE-MIT`, `LICENSE-APACHE`) | About and documentation |
+| `docs/brand/aha-flipbook-mark.png` | Aha Flipbook mark | Aha Studio contributors | Original work | MIT OR Apache-2.0 (`LICENSE-MIT`, `LICENSE-APACHE`) | About and documentation |
+| `docs/brand/aha-flipbook-mark.svg` | Aha Flipbook mark | Aha Studio contributors | Original work | MIT OR Apache-2.0 (`LICENSE-MIT`, `LICENSE-APACHE`) | About and documentation |
+
+### Upstream history (not the current artwork)
+
+At b7c4984d8405c4acc3a69d625372a918288a9334 the following entries applied. Directory entries still cover any untouched files.
+
+> assets/app-icon/ (anicraft.svg, anicraft-small.svg and every render: PNGs, anicraft.ico, hicolor/) · App icon (engraved rabbit): window, Dock, taskbar, anicraft.exe, Help › About · Project owner (ArtCraft team) · Original artwork drawn in ArtCraft for AniCraft, vectorised by assets/app-icon/trace.py and rendered by scripts/icons.sh · MIT OR Apache-2.0 ([assets/app-icon/LICENSE.txt](assets/app-icon/LICENSE.txt))
+>
+> docs/brand/artcraft-logo-white.png · ArtCraft brand mark (wordmark, light ink for dark backgrounds) · ArtCraft Team · storytold/craftrules assets/brand/ · ArtCraft brand terms (docs/brand/LICENSE-brand.txt), not open source
+>
+> docs/brand/artcraft-logo-white.svg · ArtCraft brand mark (wordmark, light ink for dark backgrounds) · ArtCraft Team · storytold/craftrules assets/brand/ · ArtCraft brand terms (docs/brand/LICENSE-brand.txt), not open source
+>
+> docs/brand/artcraft-logo.png · ArtCraft brand mark (wordmark, dark ink for light backgrounds) · ArtCraft Team · storytold/craftrules assets/brand/ · ArtCraft brand terms (docs/brand/LICENSE-brand.txt), not open source
+>
+> docs/brand/artcraft-logo.svg · ArtCraft brand mark (wordmark, dark ink for light backgrounds) · ArtCraft Team · storytold/craftrules assets/brand/ · ArtCraft brand terms (docs/brand/LICENSE-brand.txt), not open source
+>
+> docs/brand/artcraft-mark-black.png · ArtCraft mark (symbol, dark ink for light backgrounds) · ArtCraft Team · storytold/craftrules assets/brand/ · ArtCraft brand terms (docs/brand/LICENSE-brand.txt), not open source
+>
+> docs/brand/artcraft-mark-black.svg · ArtCraft mark (symbol, dark ink for light backgrounds) · ArtCraft Team · storytold/craftrules assets/brand/ · ArtCraft brand terms (docs/brand/LICENSE-brand.txt), not open source
+>
+> docs/brand/artcraft-mark.png · ArtCraft mark (symbol, color) · ArtCraft Team · storytold/craftrules assets/brand/ · ArtCraft brand terms (docs/brand/LICENSE-brand.txt), not open source
+>
+> docs/brand/artcraft-mark.svg · ArtCraft mark (symbol, color) · ArtCraft Team · storytold/craftrules assets/brand/ · ArtCraft brand terms (docs/brand/LICENSE-brand.txt), not open source
+>

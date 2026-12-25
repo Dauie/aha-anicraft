@@ -23,15 +23,25 @@ use std::sync::Arc;
 use wasm_bindgen::JsCast;
 use wasm_bindgen::prelude::*;
 
-/// Where the preferences are kept.
-pub const PREFS_KEY: &str = "anicraft.prefs";
-/// Recovery copies: `<prefix><session>.doc` (the document) and `.meta` (its description).
-const RECOVERY_PREFIX: &str = "anicraft.recovery.";
-/// Each open tab's Web Lock: this prefix and its session id.
-const LOCK_PREFIX: &str = "anicraft-session-";
+// These are independent browser profiles. Never import another product's preferences or recovery.
+macro_rules! profile_key {
+    ($suffix:literal) => {
+        if cfg!(anicraft_nightly_v1) {
+            concat!("com.ahaos.studio.flipbook.nightly/", $suffix)
+        } else {
+            concat!("com.ahaos.studio.flipbook/stable/", $suffix)
+        }
+    };
+}
+pub const PREFS_KEY: &str = profile_key!("prefs");
+const RECOVERY_PREFIX: &str = profile_key!("recovery.");
+const LOCK_PREFIX: &str = profile_key!("session-");
+
+pub(crate) fn thumbnail_key(key: &str) -> String {
+    format!("{}{key}", profile_key!("thumb."))
+}
 /// The page's canvas and loading message (packaging/web/index.html).
 const CANVAS_ID: &str = "anicraft_canvas";
-const LOADING_ID: &str = "anicraft_loading";
 const PICKER_ID: &str = "anicraft_file_input";
 /// Largest file taken from the picker (the engine's own limits are lower for most kinds).
 const MAX_PICK_BYTES: f64 = 512.0 * 1024.0 * 1024.0;
@@ -60,6 +70,11 @@ thread_local! {
 
 /// Starts the editor on the page's canvas.
 pub fn start() {
+    let identity = if cfg!(anicraft_nightly_v1) { crate::platform::LaunchIdentity::NightlyV1 } else { crate::platform::LaunchIdentity::Stable };
+    if crate::platform::select_identity(identity).is_err() {
+        signal("flipbook-start-failed");
+        return;
+    }
     let mac = web_sys::window().and_then(|w| w.navigator().user_agent().ok()).is_some_and(|ua| ua.contains("Mac"));
     crate::platform::set_web_on_mac(mac);
     guard_leaving();
@@ -67,24 +82,96 @@ pub fn start() {
     wasm_bindgen_futures::spawn_local(async {
         match run().await {
             Ok(()) => {
-                if let Some(el) = element(LOADING_ID) {
-                    el.remove();
-                }
+                // Installation of the runner alone does not mean a frame has been drawn.
+                HANDOFF.with(|phase| phase.set(Handoff::Listening));
+                CTX.with(|ctx| {
+                    if let Some(ctx) = ctx.borrow().as_ref() {
+                        ctx.request_repaint();
+                    }
+                });
             }
             Err(e) => {
-                web_sys::console::error_1(&JsValue::from_str(&e));
-                if let Some(el) = element(LOADING_ID) {
-                    // i18n-exempt: the page's own loading text, before the interface (and its language) starts
-                    el.set_text_content(Some(&format!("AniCraft could not start in this browser: {e}")));
-                }
+                // Never forward arbitrary exception text or document paths to the page.
+                let graphics = e.to_ascii_lowercase().contains("webgl");
+                signal(if graphics { "flipbook-graphics-failed" } else { "flipbook-start-failed" });
             }
+        }
+    });
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Handoff {
+    Loading,
+    Listening,
+    AwaitingPaint,
+    Painted,
+}
+
+thread_local! {
+    static HANDOFF: Cell<Handoff> = const { Cell::new(Handoff::Loading) };
+    static POSITION: Cell<Option<(bool, u32, u32, &'static str)>> = const { Cell::new(None) };
+}
+
+fn signal(name: &str) {
+    if let (Some(canvas), Ok(event)) = (element(CANVAS_ID), web_sys::Event::new(name)) {
+        let _ = canvas.dispatch_event(&event);
+    }
+}
+
+// Provide a document position outside the bitmap for assistive technology. No document
+// name, contents or persistent identifiers are exposed. Reflect only the current workspace.
+fn describe_view(app: &crate::app::App) {
+    let start = app.start.is_some();
+    let frame = app.s.frame.saturating_add(1);
+    let count = app.s.frame_count().max(1);
+    let pos = Some((start, frame, count, crate::i18n::code()));
+    if POSITION.with(|last| last.replace(pos)) == pos {
+        return;
+    }
+    if let (Some(canvas), Some(position)) = (element(CANVAS_ID), element("flipbook-position")) {
+        let _ = canvas.set_attribute("aria-label", crate::platform::name());
+        let _ = canvas.set_attribute("aria-describedby", if start { "flipbook-start" } else { "flipbook-position" });
+        if let Some(heading) = element("flipbook-start") {
+            heading.set_text_content(Some(tr!("Start screen")));
+        }
+        let _ = position.set_attribute("aria-valuemax", &count.to_string());
+        let _ = position.set_attribute("aria-valuenow", &frame.to_string());
+        let _ = position.set_attribute("aria-label", tr!("Timeline"));
+        let label = tr!("Frame {frame} of {count}", frame = frame, count = count);
+        let _ = position.set_attribute("aria-valuetext", &label);
+        position.set_text_content(Some(&label));
+        let _ = position.set_attribute("aria-hidden", if start { "true" } else { "false" });
+    }
+}
+
+/// A logic pass can be discarded. Only the final-layer renderer callback may signal paint.
+pub(crate) fn editor_frame(ctx: &egui::Context, app: &crate::app::App) {
+    describe_view(app);
+    HANDOFF.with(|phase| {
+        if phase.get() == Handoff::Listening {
+            phase.set(Handoff::AwaitingPaint);
+            signal("flipbook-input-ready");
+        }
+        if phase.get() == Handoff::AwaitingPaint {
+            let layer = egui::LayerId::new(egui::Order::Tooltip, egui::Id::unique("flipbook-startup"));
+            ctx.layer_painter(layer).add(egui::PaintCallback {
+                rect: ctx.content_rect(),
+                callback: Arc::new(eframe::egui_glow::CallbackFn::new(|_, _| {
+                    HANDOFF.with(|state| {
+                        if state.get() == Handoff::AwaitingPaint {
+                            state.set(Handoff::Painted);
+                            signal("flipbook-painted");
+                        }
+                    });
+                })),
+            });
         }
     });
 }
 
 async fn run() -> Result<(), String> {
     // i18n-exempt: for the console and the page's loading text, before the interface starts
-    let canvas = element(CANVAS_ID).ok_or("the page has no canvas for AniCraft")?.dyn_into::<web_sys::HtmlCanvasElement>().map_err(|_| "the AniCraft element is not a canvas")?;
+    let canvas = element(CANVAS_ID).ok_or("the page has no canvas for Aha Flipbook")?.dyn_into::<web_sys::HtmlCanvasElement>().map_err(|_| "the Aha Flipbook element is not a canvas")?;
     // Text needs a face to lay out with, and a page can't see the computer's fonts.
     anicraft_engine::text::Fonts::register(fonts());
     let session = anicraft_engine::Session::new(anicraft_engine::doc::sample::demo());

@@ -7,180 +7,62 @@ On macOS, press ⌘ where this guide says Ctrl, and ⌥ where it says Alt.
 
 ## The window won't open, or stays blank
 
-AniCraft draws its window with your graphics card through a modern graphics interface (Vulkan,
-Metal or DirectX 12). If that fails to start, which happens on some older cards, laptops with two
-graphics chips, virtual machines and Linux setups, AniCraft tries the next way by itself: on
-Windows, DirectX 12 on the built-in graphics chip, and then OpenGL everywhere. If a graphics
-driver crashes or hangs while AniCraft starts, start AniCraft again: it tries that way last,
-for the next five starts, then gives it one more chance (a driver update may have fixed it) and
-holds it back for longer if it fails again.
+Aha Flipbook needs WebGL to display the editor. If the startup message mentions WebGL, try a browser that supports it. If the editor never opened, reload the page using the browser’s reload button.
 
-If no way works, AniCraft says so in a message and names its **start-up log**, a text file that
-records each way it tried and why it failed. Please attach it to your bug report. It is
-`anicraft.log` in the `Logs` folder of the [settings folder](#where-settings-live), with the
-previous run's beside it as `anicraft.previous.log`.
-
-If the window opens but flickers, goes black for a moment or looks garbled, choose another way
-in **Preferences › Stage › Window graphics** (for example **DirectX 12** or **OpenGL** on
-Windows) and restart AniCraft. From a terminal, the same choice is:
-
-```sh
-anicraft --renderer gl        # or dx12, vulkan, metal
-```
-
-To make it stick without Preferences, set the environment variable `ANICRAFT_RENDERER` for your
-account. `--renderer wgpu` (or `ANICRAFT_RENDERER=wgpu`) goes back to the automatic choice.
+There is no desktop startup log to attach. If the problem continues, note the message on the page and follow [Reporting a bug](#reporting-a-bug).
 
 ## The stage is slow, flickers or looks wrong
 
-The stage is drawn on the graphics card by default, and on the CPU whenever there is no card
-that can, or a frame needs something the card can't draw. The picture is meant to be identical
-either way.
-
-1. Open **Preferences › Stage** (**Ctrl+U**). The note under **Renderer** says which card is
-   drawing, or why the CPU took over.
-2. Choose **CPU (reference)** to rule the graphics card out. If the problem goes away, please
-   report it with the name of your card (see [Reporting a bug](#reporting-a-bug)).
-3. If dragging feels heavy on a big scene, try **Rendering › Background**, which never makes the
-   window wait. **Auto** is the best balance for most work.
-
-The same choices are in **View › Stage Rendering**. If the note says `ANICRAFT_STAGE_RENDERER`
-is set, that environment variable overrides Preferences; remove it to choose again.
-
-Exports always use the CPU renderer, so a stage problem never ends up in your files.
+The web editor draws the stage on the CPU and displays the editor through WebGL. Large scenes can take longer to redraw. Save a copy before troubleshooting. Check whether the problem also occurs in a small, new document and include that detail when [reporting a bug](#reporting-a-bug).
 
 ## The graphics card stopped in the middle of my work
 
-Under heavy load (a game or a render running beside AniCraft, a very large scene) a graphics
-driver can stop answering or reset itself. AniCraft keeps going:
-
-* **The stage** switches to the CPU at once and the status bar says so. The picture is the same,
-  only slower on big scenes. AniCraft tries the graphics card again after a few seconds, then
-  after longer pauses (and sooner when you resize the window); the status bar says when it is
-  back. After several failures in a row the CPU keeps the stage for the rest of the session.
-* **A driver error** the window survives is written to the log, your unsaved work is autosaved
-  straight away, and the status bar says AniCraft carried on.
-* **If the window itself loses the graphics card**, AniCraft saves your work, closes the window
-  and opens it again a safer way (on Windows, DirectX 12 on the built-in graphics chip, then
-  OpenGL). The **Recover unsaved work** window offers your work back. The next three starts try
-  that safer way first too, then the fastest way gets its chance again.
-
-If it keeps happening, update the graphics driver, or choose another way in **Preferences ›
-Stage › Window graphics**. The log (`anicraft.log`, in the `Logs` folder of the
-[settings folder](#where-settings-live)) says what the driver reported; please attach it to a
-bug report.
+If the editor still responds, save your work and check the download before reloading. A graphics failure does not guarantee a recovery copy. If the tab stopped responding, see [Aha Flipbook closed unexpectedly](#aha-flipbook-closed-unexpectedly).
 
 ## Fonts look different or are missing
 
-* **The interface font.** AniCraft's builds normally include the Inter and JetBrains Mono
-  typefaces. A build made without them uses simpler built-in fonts instead. Either way you can
-  pick any installed font in **Preferences › Appearance › Interface font** and **Data font**.
-* **Text in your animation.** The Text tool offers the fonts installed on your computer, plus a
-  built-in face. Text is stored in the document as outlines, so it looks the same on a computer
-  that doesn't have the font; to change the wording or style there, install the font.
-* **Animate files.** When a document uses a font you don't have, AniCraft uses a close
-  substitute and names the missing family in the import report. Install the font and open the
-  file again. See [Opening Animate files](opening-animate-files.md).
-* **In the web version**, a page can't see your computer's fonts, so text uses the built-in
-  faces.
+The browser edition uses built-in fonts for the interface and for text in your animation. Installing a font on your computer does not add it to the editor.
+
+Saved letter shapes can still display when a font is unavailable. Editing the text can change the layout. When importing an Animate file, check the report for substitutions and review the text before saving. See [Fonts](opening-animate-files.md#fonts).
 
 ## No sound on Linux
 
-AniCraft plays sound through ALSA, which PipeWire and PulseAudio reach through their ALSA
+Aha Flipbook plays sound through ALSA, which PipeWire and PulseAudio reach through their ALSA
 plug-ins. If playback is silent or the status bar says "no sound output device":
 
 1. Make sure the ALSA library is installed (`libasound2`, called `alsa-lib` on Fedora and Arch).
    The deb and rpm packages ask for it.
 2. On PipeWire, install `pipewire-alsa`; on PulseAudio, its ALSA plug-in (often in
    `pulseaudio` or `alsa-plugins-pulseaudio`).
-3. Check that another program can play sound, then restart AniCraft.
+3. Check that another program can play sound, then restart Aha Flipbook.
 
-Sounds still import, show on the timeline and go into Export Audio and Export Video even when
-playback is silent. A message that "this build of AniCraft has no sound output" means it was
-built without sound playback; use a release build.
+A silent preview does not prevent exporting a soundtrack as WAV. The browser edition cannot export video.
 
 ## Video export doesn't work
 
-**File › Export › Export Video…** hands the frames to ffmpeg, which you install yourself (AniCraft
-doesn't bundle a video encoder). Install ffmpeg so it is on your `PATH`, or set the environment
-variable `ANICRAFT_FFMPEG` to the full path of the `ffmpeg` program. The web version can't run
-ffmpeg at all: export an animated GIF, animated PNG or WebP, a PNG sequence or an HTML page
-instead. See [Exporting and publishing](exporting-and-publish.md).
+The browser cannot run ffmpeg. Use an animated image, a PNG sequence or an HTML page instead. See [Exporting and publishing](exporting-and-publish.md).
 
 ## Importing a video doesn't work
 
-**File › Import › Import Video…** reads video with ffmpeg, which you install yourself (AniCraft
-has no video decoder of its own). If the window says ffmpeg could not be started, install ffmpeg
-so it is on your `PATH`, or set the environment variable `ANICRAFT_FFMPEG` to the full path of
-the `ffmpeg` program, then import again. If it says the file has no video ffmpeg can read, the
-file is damaged or in a format your ffmpeg wasn't built with.
+The web editor cannot import video. Import frames as images and the soundtrack as a separate audio file. See [Importing video](images-and-sound.md#importing-video).
 
-A reference layer that shows only an outline has lost its file: open **Layer Properties** and
-choose **Relink…**. See [Importing video](images-and-sound.md#importing-video).
+## Aha Flipbook closed unexpectedly
 
-## AniCraft closed unexpectedly
+If a recovery copy was saved in this browser, reopen Aha Flipbook on the same site and check **Recover unsaved work**. Choose **Restore** to open the copy as unsaved work, then **Save** to download it. **Later** leaves the copy available from **File › Recover Autosaved Documents…**. **Discard…** deletes it after confirmation.
 
-Your unsaved work is probably safe. AniCraft keeps a recovery copy in the background (every
-minute or every 25 changes by default, see **Preferences › Files › Autosave**).
-
-1. Start AniCraft again. The **Recover unsaved work** window lists what was left behind.
-2. **Restore** opens a copy as unsaved work. Save puts it back where it was (if the file was saved
-   after the copy, AniCraft asks for a new name instead, so nothing is overwritten).
-3. **Discard…** deletes a copy for good, after a second click.
-4. **Later** keeps the copies. **File › Recover Autosaved Documents…** brings the window back.
-
-Recovery copies never replace your own files, and they go away when you save or close normally.
-If the status bar ever says "Autosave failed", save your work by hand; AniCraft keeps trying.
+If storage was full or site data was cleared, recovery may not be possible. A recovery copy is not a substitute for a downloaded document.
 
 ## Where settings live
 
-Preferences, shortcuts, recent files, recovery copies, your templates and your plug-ins all live
-in one settings folder. Its path is shown at the bottom of the Preferences window.
-
-A [portable copy](getting-started.md#portable-copies) keeps its settings in a `data` folder beside
-AniCraft. If that folder can't be written to, AniCraft uses the standard settings folder below.
-
-| System | Settings folder |
-|---|---|
-| Windows | `%APPDATA%\AniCraft` |
-| macOS | `~/Library/Application Support/AniCraft` |
-| Linux and FreeBSD | `~/.config/anicraft` (or `$XDG_CONFIG_HOME/anicraft`) |
-| Web version | the browser's storage for the site |
-
-Inside it: `prefs.json` (preferences and shortcuts), `Recovery` (autosaved copies), `Templates`
-(your templates), `plugins` (installed plug-ins), `Thumbnails` (start screen pictures) and `Logs`
-(the start-up log).
-
-To start over with default preferences, quit AniCraft and rename or delete `prefs.json`. A
-damaged preferences file never stops AniCraft from starting: it falls back to the defaults.
+Aha Flipbook uses this browser’s site storage. Stable and Nightly have separate preferences and recovery copies. This edition does not import desktop settings.
 
 ## Opening files from the desktop
 
-* **Windows and Linux**: double-click a `.anicraft` file. `.fla` and `.xfl` files are offered under
-  **Open with**. You can also drop any of them on the AniCraft window.
-* **macOS**: double-click a `.anicraft`, `.fla` or `.xfl` in Finder, drop it on AniCraft's Dock
-  icon, or use **Open With › AniCraft**, whether AniCraft is running or not. If you have unsaved
-  changes, AniCraft asks first. This is new and still being checked on real Macs; if it doesn't
-  work for you, use **File › Open…** and please report it.
-* **An old `.fla`**: files saved by Flash 8, CS3 or CS4 open, with a few things left out (see
-  [Flash 8 to CS4 files](opening-animate-files.md#flash-8-to-cs4-files)). Files from Flash MX
-  2004 or earlier can't be opened yet. AniCraft says so; open the file in Animate, save it
-  again, then open that copy.
-* **A damaged `.fla`**: AniCraft refuses it with a sentence that says what is wrong, and never
-  writes anything from it to your disk. Version 0.2.1 said "the central directory is outside the
-  archive" about most files saved by Flash and Animate, which were not damaged: that is fixed.
+Choose **File › Open** or drag a supported file into the browser tab. Aha Store does not change file associations.
 
 ## Other desktop quirks
 
-* **Linux: the open and save dialogs don't appear.** Your desktop may have no XDG desktop portal.
-  Turn off **Preferences › Files › Use the system's open and save dialogs**, and AniCraft asks for
-  a path instead.
-* **Wayland: Test Movie opens in a different place each time.** On Wayland the desktop decides
-  where windows go. To keep the movie inside the editor, turn off **Preferences › Test Movie ›
-  Play Test Movie in a window of its own**.
-* **A shortcut doesn't do anything.** Check what the key is bound to in **Help › Keyboard
-  Shortcuts** (**Ctrl+Alt+Shift+K**): type the key in the filter. See
-  [Preferences, shortcuts, accessibility and languages](preferences-shortcuts-accessibility.md).
+Desktop-only commands are not available in the web editor.
 
 ## The web version
 
@@ -189,7 +71,7 @@ The web version is the same program running in a browser, with some limits:
 | Not in the web version yet | What to do |
 |---|---|
 | Video export | Export a GIF, animated PNG or WebP, a PNG sequence or an HTML page. |
-| Installing plug-ins and saving your own templates | Use the desktop app (the built-in templates work). |
+| Installing plug-ins and saving your own templates | Use a built-in template, or open a saved document and download it under a new name. |
 | Fonts on your computer | Text uses the built-in faces. |
 | XFL folders | Open the `.fla` instead. |
 | Large autosaves | The browser keeps only a few MB per site: save often. |
@@ -202,32 +84,23 @@ for itself: use File › New and File › Close.
 
 ## Reporting a bug
 
-Please report problems on [GitHub issues](https://github.com/storytold/AniCraft/issues). A good
-report has:
-
-* the version (**Help › About AniCraft**, or `anicraft-cli --version`) and your system;
-* what you did, step by step, what you expected and what happened instead;
-* a screenshot, and the document if you can share it (for Animate files, the import report too).
-
-Search the existing issues first: someone may have found a workaround. On the desktop, **Help ›
-Check for Updates…** tells you whether a newer version is out.
+When reporting an issue, include the editor version, browser, operating system, steps to reproduce and what happened. Remove private details before sharing screenshots or files. Check Aha Store for updates.
 
 ## FAQ
 
-### Is AniCraft free?
+### Is Aha Flipbook free?
 
-Yes. AniCraft is free and open source, for any use, including commercial work. Downloads are on
-the [releases page](https://github.com/storytold/AniCraft/releases).
+Yes. The source is available in the [Aha Flipbook fork](https://github.com/Dauie/aha-anicraft).
 
 ### What is the licence?
 
-AniCraft is dual-licensed under the MIT licence or the Apache License 2.0, at your choice. The
-licences cover AniCraft itself; the animations you make with it are yours. **Help › Licenses &
-Notices** shows the full texts, including those of the fonts and icons AniCraft ships.
+Aha Flipbook is dual-licensed under the MIT licence or the Apache License 2.0, at your choice. The
+licences cover Aha Flipbook itself; the animations you make with it are yours. **Help › Licenses &
+Notices** shows the full texts, including those of the fonts and icons Aha Flipbook ships.
 
-### Is AniCraft made by Adobe, or affiliated with Adobe?
+### Is Aha Flipbook made by Adobe, or affiliated with Adobe?
 
-No. AniCraft is an independent, open-source project. It is not affiliated with, sponsored by or
+No. Aha Flipbook is an independent, open-source project. It is not affiliated with, sponsored by or
 endorsed by Adobe. It works the way people who know Adobe Animate expect, and it opens Animate
 documents, but none of Adobe's code or assets are in it.
 
@@ -240,14 +113,14 @@ a report after opening. Motion tweens from Animate files are not imported yet. S
 
 ### Can it save back to `.fla`?
 
-No. AniCraft saves its own `.anicraft` format. An opened Animate file keeps its name, marked
+No. Aha Flipbook saves its own `.anicraft` format. An opened Animate file keeps its name, marked
 as imported, but saving always asks for a new `.anicraft` name, so it never overwrites the
 original.
 
 ### Can it export SWF?
 
-No. AniCraft doesn't export SWF, and browsers no longer play it anyway. For the web, use **File › Export › Export HTML Canvas…**, which plays your movie, buttons and
-scripts in any browser. AniCraft also exports video (with ffmpeg), animated GIF, animated PNG and
+No. Aha Flipbook doesn't export SWF, and browsers no longer play it anyway. For the web, use **File › Export › Export HTML Canvas…**, which plays your movie, buttons and
+scripts in any browser. Aha Flipbook also exports animated GIF, animated PNG and
 WebP, Lottie, sprite sheets, SVG and PNG frames and sequences, and audio as WAV.
 
 ### Does ActionScript work?
@@ -264,7 +137,7 @@ most on Windows so far.
 
 ### Is it ready for production work?
 
-Not yet. AniCraft is an early alpha: much works, but expect rough edges, and save often. The
+Not yet. Aha Flipbook is an early alpha: much works, but expect rough edges, and save often. The
 honest, detailed status is in the project's roadmap on GitHub.
 
 ### Can I open several documents at once?
@@ -277,8 +150,8 @@ paste it into another. See [Document tabs](workspace.md#document-tabs).
 Not yet. The interface is ready for translation, but it is in English only today. See
 [Interface languages](preferences-shortcuts-accessibility.md).
 
-### Can an AI assistant use AniCraft?
+### Can an AI assistant use Aha Flipbook?
 
 Yes, if you want it to. `anicraft-cli mcp` lets an assistant that supports the Model Context
-Protocol draw, animate and export through AniCraft's commands. It is never on unless you set it
+Protocol draw, animate and export through Aha Flipbook's commands. It is never on unless you set it
 up, and it reads and writes files only in the folders you name when you do. See [Working headless](working-headless.md).

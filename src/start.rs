@@ -62,10 +62,23 @@ pub fn open(app: &mut App) {
     app.status_ok(tr!("Pick a size to start a new animation, or open one you made. Esc goes back to the document."));
 }
 
+/// Goes back to the document. The screen's own hint leaves the status bar with it; a message that
+/// came since, such as an error, stays.
+pub fn close(app: &mut App) {
+    app.start = None;
+    let hints = [
+        tr!("Pick a size to start a new animation, or open one you made. Esc goes back to the document."),
+        tr!("Pick a template to start a new document from. Esc goes back to the document."),
+    ];
+    if app.status.as_ref().is_some_and(|s| !s.error && hints.contains(&s.text.as_str())) {
+        app.status = None;
+    }
+}
+
 /// The start screen in the space the workspace normally takes.
 pub fn show(app: &mut App, ui: &mut egui::Ui) {
     if ui.input(|i| i.key_pressed(egui::Key::Escape)) && !app.modal_open() {
-        app.start = None;
+        close(app);
         return;
     }
     let ctx = ui.ctx().clone();
@@ -114,7 +127,7 @@ fn header(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             let back = ui.add(egui::Button::new(tr!("Back to the document")).shortcut_text(text(Type::Key, "Esc"))); // i18n-exempt: a key name
             if back.on_hover_text(tr!("The document that is open stays as it is")).clicked() {
-                app.start = None;
+                close(app);
             }
         });
     });
@@ -186,7 +199,7 @@ fn open_column(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
     ui.label(text(Type::Heading, tr!("Open")));
     ui.add_space(6.0);
     ui.horizontal(|ui| {
-        if ui.add(egui::Button::new(tr!("Open…")).min_size(vec2(0.0, TARGET))).on_hover_text(tr!("An AniCraft document, or an Animate .fla or .xfl")).clicked() {
+        if ui.add(egui::Button::new(tr!("Open…")).min_size(vec2(0.0, TARGET))).on_hover_text(tr!("An Aha Flipbook document, or an Animate .fla or .xfl")).clicked() {
             app.invoke("file.open");
         }
         if ui.add(egui::Button::new(tr!("Sample animation")).min_size(vec2(0.0, TARGET))).on_hover_text(tr!("A short animation to look at and take apart")).clicked() {
@@ -265,7 +278,7 @@ fn footer(app: &mut App, ui: &mut egui::Ui) {
     ui.separator();
     ui.horizontal(|ui| {
         let mut on = app.prefs.start_screen;
-        if crate::theme::checkbox(ui, &mut on, tr!("Show this screen when AniCraft starts")).changed() {
+        if crate::theme::checkbox(ui, &mut on, tr!("Show this screen when Aha Flipbook starts")).changed() {
             let mut p = app.prefs.clone();
             p.start_screen = on;
             let ctx = ui.ctx().clone();
@@ -286,6 +299,48 @@ mod tests {
         let ctx = egui::Context::default();
         let app = App::with_context(&ctx, Session::new(anicraft_engine::doc::sample::demo()), Some(std::path::PathBuf::from("unused.png")));
         (app, ctx)
+    }
+
+    #[test]
+    fn first_frame_edit_on_the_browser_sample_round_trips() {
+        let (mut app, ctx) = app();
+        crate::start::open(&mut app);
+        let key = |app: &mut App, key, modifiers| {
+            let input = egui::RawInput { events: vec![egui::Event::ModifiersChanged(modifiers), egui::Event::Key { key, physical_key: None, pressed: true, repeat: false, modifiers }], ..Default::default() };
+            ctx.run_ui(input, |ui| app.frame(ui)).textures_delta.clear();
+        };
+        let count = app.s.frame_count();
+        let position = app.s.frame;
+        assert!(app.start.is_some() && !app.s.is_dirty());
+        key(&mut app, egui::Key::Escape, egui::Modifiers::NONE);
+        assert!(app.start.is_none() && !app.s.is_dirty());
+        assert_eq!(app.s.frame_count(), count);
+        key(&mut app, egui::Key::F5, egui::Modifiers::NONE);
+        assert_eq!((app.s.frame_count(), app.s.frame), (count + 1, position + 1));
+        assert!(app.s.is_dirty());
+        key(&mut app, egui::Key::Z, egui::Modifiers::CTRL | egui::Modifiers::COMMAND);
+        assert_eq!(app.s.frame_count(), count);
+        assert!(!app.s.is_dirty());
+    }
+
+    #[test]
+    fn leaving_the_screen_takes_its_hint_along_but_no_other_message() {
+        let (mut app, ctx) = app();
+        let escape = |app: &mut App| {
+            let event = egui::Event::Key { key: egui::Key::Escape, physical_key: None, pressed: true, repeat: false, modifiers: egui::Modifiers::NONE };
+            ctx.run_ui(egui::RawInput { events: vec![event], ..Default::default() }, |ui| app.frame(ui)).textures_delta.clear();
+            assert!(app.start.is_none());
+        };
+        for command in ["file.open_recent", "file.new_from_template"] {
+            app.invoke(command);
+            assert!(app.start.is_some() && app.status.is_some(), "{command} shows the screen and its hint");
+            escape(&mut app);
+            assert!(app.status.is_none(), "{command}: {:?}", app.status.as_ref().map(|s| &s.text));
+        }
+        crate::start::open(&mut app);
+        app.status_err("The file could not be read");
+        escape(&mut app);
+        assert!(app.status.as_ref().is_some_and(|s| s.error), "an error stays");
     }
 
     #[test]

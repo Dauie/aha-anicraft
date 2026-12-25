@@ -1,52 +1,43 @@
 {
-  "title": "AniCraft nightly deep-background icons",
-  "author": "@skylartaylor",
+  "title": "Aha Flipbook Nightly icons",
+  "author": "Aha Studio contributors",
   "license": "MIT OR Apache-2.0",
   "inputs": {
     "assets/app-icon/hicolor/16x16/apps/ai.storyteller.anicraft.png": {
-      "sha256": "bfe66259f05e7f0036630d1c42843035e388cfa38c9d98f58fbe6d9679bac7d1"
+      "sha256": "08e78e0b9425c0a54ea110500cb8bfaf771884aacfab8b25d1f4ffe23277ea58"
     },
     "assets/app-icon/hicolor/24x24/apps/ai.storyteller.anicraft.png": {
-      "sha256": "c77ef8abd7af110a2c559c054fc3b993fb2f42db6607a66451f6dc0d3211fe4b"
+      "sha256": "b22919a2cc25dddcef7a809d7ef487815d9a21527acf048694b48dfe7088c425"
     },
     "assets/app-icon/hicolor/32x32/apps/ai.storyteller.anicraft.png": {
-      "sha256": "9376dee658a6bcd5a7954528fe969797123a2b8176259170292ba66ec3a4d032"
+      "sha256": "66d039a831a59f433ad320a41b9b24919eabb6324d0f0c8022e70e5c2d63b55a"
     },
     "assets/app-icon/hicolor/48x48/apps/ai.storyteller.anicraft.png": {
-      "sha256": "41ed3edaed4a88946bc6fa7796a021eee34bc88bc8813092d767971995d5cd40"
+      "sha256": "f059d25daad0dc29a6b92205aa01f149262f595457e2362e36f588f72b6a0c8a"
     },
     "assets/app-icon/hicolor/64x64/apps/ai.storyteller.anicraft.png": {
-      "sha256": "2c416a39d7a1944d9733c77839b3354741049dbce52791c22bf5faffa7881074"
+      "sha256": "2a30eedb0f3246d0f647f0ec02dd844b4050c3261821aa58d721df5349cbd9c2"
     },
     "assets/app-icon/hicolor/128x128/apps/ai.storyteller.anicraft.png": {
-      "sha256": "e6754980d8a2a4acd429f6e3e3ba5569c4a761a45102a81d7edc0ef35210ce47"
+      "sha256": "0a6686360cde4f3fc83f9e53d4d4b2a10958d1f756da6981b5f90fedff07013a"
     },
     "assets/app-icon/hicolor/256x256/apps/ai.storyteller.anicraft.png": {
-      "sha256": "fccf659e67a5c271a1089b566d95f339af97aa1309b209399c01d1f913e46159"
-    },
-    "assets/app-icon/hicolor/512x512/apps/ai.storyteller.anicraft.png": {
-      "sha256": "4db02045d783e5b6ca5c7747a526ac9f6fc3a525a21fdbae09d81eae8116ddda"
+      "sha256": "aaa183f955b1f043410f06beab6d8ac96356f8de56d434e7c71c611088febe16"
     },
     "assets/app-icon/anicraft-padded-1024.png": {
-      "sha256": "0fecc6e74052136de33d88964e26cae3b36adfdc0df2648f0572e02919c28153"
+      "sha256": "4c47a5398870393bde21103fbb5f0ed9cf79636b5a29c8f5805770f7434957f1"
     }
   },
   "method": {
-    "kind": "code-generated derivative of the project-owned icon",
-    "original_palette": {
-      "ink": "#0b0b0c",
-      "paper": "#f2f1ee",
-      "background": "#dac604"
-    },
-    "nightly_background": "#8a7c03",
-    "transform": "Express every pixel as a barycentric mix of the three palette colours (field, paper, ink) and re-render it with only the field changed; alpha (so the Mac padding), paper and ink are unchanged. Each committed native size is recoloured at its own resolution; 20 px and 40 px ICO frames are area-averaged from the 256 px master, and the ICNS slots from the padded Mac 1024 master. No crescent, letter or badge.",
-    "generator_sha256": "546813e47d754f940bf2854a7fdd3eed9db46254cc57a5e57caaa32030696095"
+    "kind": "Aha Flipbook RGBA exports; cool Nightly tint with unchanged alpha",
+    "transform": "floor((3R+B)/6), floor((3G+B)/5), floor((3B+255)/4); premultiplied box reduction",
+    "generator_sha256": "043615d39c52c5cb40a926fe221a3d3fe589cbcaa4356f0a0c976a87ce3f7a4f"
   },
   "outputs": {
-    "assets/app-icon/anicraft-nightly.png": "ffeec033901af322ae44f11aa338f2a985a25bd55f9e50ac464f41c1e2ab8a11",
-    "assets/app-icon/anicraft-nightly-1024.png": "c03e1fcbb3fd9f3afb34fc194cdd9daab5968fd48b2069dcbc331d32aed20c1c",
-    "assets/app-icon/anicraft-nightly.ico": "c86bdc3f065e9b5a12fbba9f52e593fd90aeefcfd8e1c3495dfac3831ce69e51",
-    "assets/app-icon/anicraft-nightly.icns": "ab9c90f4505dba082613526c00a96f2b3c011e9487e043a02b8ac0ab2134b27d"
+    "assets/app-icon/anicraft-nightly.ico": "e3cfd36a79ab2cfd87fb35338bc21430431cf0273ab20f49ddd51953c1370a9b",
+    "assets/app-icon/anicraft-nightly.png": "288d48fbb9bf0d6e41a269cd90e4c29eeafe5a2a44477caa0226fce5c2bae1d4",
+    "assets/app-icon/anicraft-nightly-1024.png": "26aff4e7aae295532e098667e305498fd4d4b210f57910b52561578b54f6afd3",
+    "assets/app-icon/anicraft-nightly.icns": "6c84ed511815feba21141895f864fdf0d155491bda0d35b0833a96b8a9724c92"
   },
   "ico_frame_sizes": [
     16,
@@ -71,6 +62,5 @@
     "ic09": 512,
     "ic14": 512,
     "ic10": 1024
-  },
-  "validation": "Input and output hashes, PNG header/colour type, ICO entry table and ICNS slot table checked; the field colour is #8a7c03 inside the tile and every source alpha is unchanged. Native Explorer, Finder and iconutil qualification remains for CI and a real Mac."
+  }
 }

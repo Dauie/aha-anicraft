@@ -190,7 +190,7 @@ impl Dialog {
             Dialog::AudioKeys => "images-and-sound.md#convert-audio-to-keyframes",
             Dialog::LipSync => "images-and-sound.md#auto-lip-sync",
             Dialog::Recover => "getting-started.md#autosave-and-crash-recovery",
-            Dialog::Updates => "getting-started.md#install-anicraft",
+            Dialog::Updates => "getting-started.md#open-aha-flipbook",
             Dialog::ManageWorkspaces => "workspace.md#workspaces",
             Dialog::SaveAsCommand => "saved-commands.md#saving-steps-as-a-command",
             Dialog::ManageSavedCommands => "saved-commands.md#managing-saved-commands",

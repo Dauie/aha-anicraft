@@ -49,7 +49,6 @@ enum Reply {
 pub struct Updates {
     open: bool,
     read_outcome_requested: bool,
-    requested: bool,
     message: String,
     release: Option<Release>,
     installable: bool,
@@ -61,11 +60,6 @@ impl Updates {
     /// Read the previous update result when the first desktop frame can show it.
     pub fn startup(&mut self) {
         self.read_outcome_requested = true;
-    }
-
-    /// Queue a check from the command-line panel selector.
-    pub fn request(&mut self) {
-        self.requested = true;
     }
 
     /// Start a manual check off the UI thread; repeated requests share the running check.
@@ -145,9 +139,6 @@ impl Updates {
     }
     /// Returns true while installing: the caller pauses editing and starting work until restart.
     pub fn show(&mut self, ctx: &egui::Context, safe_to_install: bool) -> bool {
-        if std::mem::take(&mut self.requested) {
-            self.check(ctx);
-        }
         if std::mem::take(&mut self.read_outcome_requested)
             && let Ok(paths) = Paths::for_app(&APP)
         {
@@ -295,6 +286,14 @@ mod tests {
         });
         output.textures_delta.clear();
         output
+    }
+
+    #[test]
+    fn queuing_startup_does_not_perform_a_check_or_open_a_prompt() {
+        let mut updates = Updates::default();
+        updates.startup();
+        assert!(updates.read_outcome_requested);
+        assert!(!updates.open && updates.worker.is_none() && updates.restart.is_none());
     }
 
     #[test]

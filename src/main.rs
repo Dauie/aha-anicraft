@@ -68,7 +68,8 @@ mod launch_profile;
 mod library;
 mod menus;
 mod new_symbol;
-#[cfg(not(target_arch = "wasm32"))]
+// Retain upstream updater regression tests, but never link its transport into the fork.
+#[cfg(all(test, not(target_arch = "wasm32")))]
 mod updates;
 mod mixed;
 mod motion_editor;
@@ -208,8 +209,9 @@ struct Nightly {
 
 #[cfg(not(target_arch = "wasm32"))]
 fn run(attempt: startup::Attempt, file: Option<&Path>, shot: Option<PathBuf>, open: Option<String>, look: Look, control: Option<u16>, nightly: Nightly) -> eframe::Result {
+    let title = if build_flavor::COMPILED == build_flavor::BuildFlavor::NightlyV1 { "Aha Flipbook Nightly" } else { "Aha Flipbook" };
     let options = attempt.options(eframe::NativeOptions {
-        viewport: platform::viewport(egui::ViewportBuilder::default().with_title(platform::name()).with_inner_size([1600.0, 940.0]).with_min_inner_size([960.0, 600.0])),
+        viewport: platform::viewport(egui::ViewportBuilder::default().with_title(title).with_inner_size([1600.0, 940.0]).with_min_inner_size([960.0, 600.0])),
         ..Default::default()
     });
     // The embedded interface font joins the text library before anything lays text out:
@@ -234,7 +236,7 @@ fn run(attempt: startup::Attempt, file: Option<&Path>, shot: Option<PathBuf>, op
             // The previous Nightly session did not finish, or this window cannot record its own:
             // said once, in the status bar, as the recovery notes are.
             if nightly.previous_unclean {
-                a.status_err(tr!("The previous AniCraft Nightly session did not finish normally. The start-up log in Preferences › About says what it did last; no report has been sent."));
+                a.status_err(tr!("The previous Aha Flipbook Nightly session did not finish normally. The start-up log in Preferences › About says what it did last; no report has been sent."));
                 // The status bar holds one line, and a document's own report below replaces this one
                 // before the first frame: only a start with nothing to add counts as having said it.
                 if matches!(report, Opened::Quiet) {
@@ -242,7 +244,7 @@ fn run(attempt: startup::Attempt, file: Option<&Path>, shot: Option<PathBuf>, op
                 }
             } else if nightly.health_warning {
                 a.status_err(tr!(
-                    "AniCraft Nightly could not record its session health in its profile. You can still edit, but an abnormal exit is not noticed."
+                    "Aha Flipbook Nightly could not record its session health in its profile. You can still edit, but an abnormal exit is not noticed."
                 ));
             }
             // macOS has no code path after `run_native`: a clean quit finishes here.
@@ -258,9 +260,6 @@ fn run(attempt: startup::Attempt, file: Option<&Path>, shot: Option<PathBuf>, op
             }
             if let Some(s) = a.shot.as_mut() {
                 s.width = look.shot_width;
-            }
-            if a.shot.is_none() && platform::stable_services_allowed() {
-                a.show_update_outcome_on_start();
             }
             // No document to open: the start screen, unless it was switched off (ADR 0059).
             if starting_fresh && a.prefs.start_screen {
@@ -279,7 +278,7 @@ fn run(attempt: startup::Attempt, file: Option<&Path>, shot: Option<PathBuf>, op
             a.open_panel(open.as_deref());
             match report {
                 // An imported document says what came across, as opening it from the menu does.
-                Opened::Imported(r) => a.status_ok(tr!("{report} Save to keep it as an AniCraft document.", report = r)),
+                Opened::Imported(r) => a.status_ok(tr!("{report} Save to keep it as an Aha Flipbook document.", report = r)),
                 Opened::Failed(name, e) => a.status_err(tr!("Could not open {name}: {e}", name = name, e = e)),
                 Opened::Quiet => {}
             }
@@ -436,7 +435,7 @@ fn report_launch_profile_error(error: &str) {
             return;
         }
         let _ = rfd::MessageDialog::new()
-            .set_title(tr!("AniCraft Nightly"))
+            .set_title(tr!("Aha Flipbook Nightly"))
             .set_description(error)
             .set_level(rfd::MessageLevel::Error)
             .set_buttons(rfd::MessageButtons::Ok)
@@ -497,16 +496,6 @@ fn control_port(flag: Option<u16>) -> Option<u16> {
 #[cfg(not(target_arch = "wasm32"))]
 fn main() -> eframe::Result {
     let Some(arguments) = prepare_launch() else { return Ok(()) };
-    // Nightly has no updater: the Launcher owns its version (`docs/nightly-release-preparation.md`).
-    if platform::stable_services_allowed()
-        && let Some(result) = updates::finish_helper()
-    {
-        let failed = result.is_err();
-        if let Err(error) = result {
-            eprintln!("Update failed: {error}");
-        }
-        std::process::exit(i32::from(failed));
-    }
     // A file name that is not Unicode cannot be opened; it is said rather than dropped silently
     // (the launcher's arguments themselves were read as bytes in `prepare_launch`).
     let mut words = Vec::with_capacity(arguments.len());

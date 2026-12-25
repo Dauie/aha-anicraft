@@ -623,15 +623,19 @@ fn screen() -> egui::RawInput {
     egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1600.0, 940.0))), ..Default::default() }
 }
 
-// AniCraft is a product identifier, not an untranslated English UI label. Keep the
-// exemption exact: a label like "AniCraft settings" must still be checked.
+// Only bare product identifiers are exempt, never menu actions or other prose.
 fn pseudo_name_is_translated_or_exempt(name: &str) -> bool {
-    name.chars().any(pseudo::is_accented) || EGUI_OWN.contains(&name) || name == "AniCraft"
+    name.chars().any(pseudo::is_accented) || EGUI_OWN.contains(&name) || matches!(name, "AniCraft" | "Aha Flipbook" | "Aha Flipbook Nightly")
 }
 
 #[test]
 fn pseudo_a11y_name_exception_is_only_the_product_name() {
     assert!(pseudo_name_is_translated_or_exempt("AniCraft"));
+    for product in ["Aha Flipbook", "Aha Flipbook Nightly"] {
+        assert!(pseudo_name_is_translated_or_exempt(product));
+        assert!(!pseudo_name_is_translated_or_exempt(&format!("About {product}")));
+        assert!(!pseudo_name_is_translated_or_exempt(&format!("{product} settings")));
+    }
     assert!(pseudo_name_is_translated_or_exempt("[Šàvé ~~]"));
     assert!(!pseudo_name_is_translated_or_exempt("Save"));
     assert!(!pseudo_name_is_translated_or_exempt("AniCraft settings"));

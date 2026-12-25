@@ -223,7 +223,7 @@ Deleting a folder that holds items asks first, and its items go with it.
 * **Duplicate Symbol** (right-click): makes a copy called, for example, "Ball copy" in the
   same folder, ready to rename and change.
 * **Delete** (right-click, the delete button, or **Delete**): removes the selected items and
-  folders. If the movie uses an item, AniCraft asks first, and its instances go with it.
+  folders. If the movie uses an item, Aha Flipbook asks first, and its instances go with it.
   Undo brings everything back.
 
 ### Sorting and searching
@@ -255,7 +255,7 @@ frames (**Copy Frames** and **Paste Frames**) bring their Library items in the s
 
 * If the other Library already has an item with the same name, the one that comes is renamed:
   "Ball" becomes "Ball 2". Your own "Ball" is left as it is.
-* Paste the same symbol again and AniCraft uses the item it already brought, as long as
+* Paste the same symbol again and Aha Flipbook uses the item it already brought, as long as
   neither copy has been changed since.
 * An image or sound the other document already has, with the same name and contents, isn't
   added twice.
@@ -289,7 +289,7 @@ Symbols can hold sounds on their own keyframes, just as the main timeline does:
   pointer goes over the button, and one on the **Down** frame when it's pressed.
 
 Volumes multiply down through nested symbols. Sounds inside symbols play in playback, in Test
-Movie and in exports, but button sounds stay out of the soundtrack in audio and video exports.
+Movie and in exports, but button sounds stay out of the soundtrack in audio exports.
 See [Images and sound](images-and-sound.md) for sync, looping and effects.
 
 ## 9-slice scaling
@@ -310,7 +310,7 @@ To set it up:
 
 Rotation and skew are applied after the 9-slice scaling. Symbols, text and bitmaps nested
 inside scale normally, as in Animate. If an instance is too small for its corners, they
-shrink together in proportion. If you turn the guides off, AniCraft remembers where they were.
+shrink together in proportion. If you turn the guides off, Aha Flipbook remembers where they were.
 
 The HTML canvas export doesn't do 9-slice scaling yet. It scales such instances as a whole,
 and its report says so.

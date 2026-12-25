@@ -1,3 +1,9 @@
+Aha Flipbook replacement artwork
+
+The aha-flipbook-* assets in this directory are independent Aha Studio artwork.
+See ../../NOTICE and ../../ATTRIBUTION.md. No trademark or endorsement rights are granted.
+The following original terms apply to the removed ArtCraft Marks, not to the replacement files.
+
 ArtCraft brand assets: license
 
 The ArtCraft name, wordmark and mark (the "ArtCraft Marks"), including every file in this

@@ -47,8 +47,8 @@ function Get-NightlySourceState([string] $RepositoryRoot) {
 function Assert-NightlyFlavor([string] $ProductName, [string] $VersionOutput, [string] $ExpectedVersion) {
   # The line the flavor prints: the contract's `<App> <version> (nightly-v1)` (src/main.rs,
   # src/build_flavor.rs), which the Launcher and the shared producer parse. The product name, a
-  # separate resource field, is `AniCraft Nightly`.
-  if ($ProductName -ne 'AniCraft Nightly' -or $VersionOutput -cne "AniCraft $ExpectedVersion (nightly-v1)") {
+  # separate resource field, is `Aha Flipbook Nightly`.
+  if ($ProductName -cne 'Aha Flipbook Nightly' -or $VersionOutput -cne "AniCraft $ExpectedVersion (nightly-v1)") {
     throw 'the executable is not the compiled nightly-v1 flavor'
   }
 }
@@ -103,10 +103,12 @@ if ([BitConverter]::ToUInt16($pe, $offset + 4) -ne 0x8664 -or [BitConverter]::To
   throw 'nightly executable must be x86_64 Windows GUI'
 }
 $VersionInfo = (Get-Item -LiteralPath $Exe).VersionInfo
+. (Join-Path $PSScriptRoot 'studio-identity.ps1')
+Assert-StudioGui $VersionInfo $Version 'nightly-v1' (Read-StudioHeader $Exe) 0x8664
 $ProductName = $VersionInfo.ProductName
 if ($VersionInfo.ProductVersion -cne $Version) { throw 'nightly PE ProductVersion differs from the feed identity' }
 # Check the embedded build flavor before invoking even the side-effect-free version query.
-if ($ProductName -ne 'AniCraft Nightly') { throw 'nightly executable is missing the embedded build flavor' }
+if ($ProductName -cne 'Aha Flipbook Nightly') { throw 'nightly executable is missing the embedded build flavor' }
 $VersionOutput = (& $Exe --version | Out-String).Trim()
 if ($LASTEXITCODE -ne 0) { throw 'nightly --version query failed' }
 Assert-NightlyFlavor $ProductName $VersionOutput $Version
