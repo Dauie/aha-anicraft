@@ -62,7 +62,7 @@ fn start_at(app: &mut App, ctx: &egui::Context, port: u16, file: Option<PathBuf>
     let server = match control::listen(port, token.clone(), Arc::new(move || wake_ctx.request_repaint())) {
         Ok(s) => s,
         Err(e) => {
-            app.status_err(tr!("Remote control is off: port {port} is in use or not allowed ({reason}). Is another AniCraft already open with remote control?", port = port, reason = e));
+            app.status_err(tr!("Remote control is off: port {port} is in use or not allowed ({reason}). Is another Aha Flipbook already open with remote control?", port = port, reason = e));
             return;
         }
     };
@@ -179,7 +179,7 @@ impl mcp::Host for Live<'_> {
         // An edit to the document behind the start screen: show the document, so the person
         // sees it land (ADR 0059's start screen otherwise covers the workspace).
         if self.0.s.revision != revision {
-            self.0.start = None;
+            crate::start::close(self.0);
         }
         // The window's own follow-up (its settings, Open Recent) is not the assistant's file
         // access: the automation roots apply to the command above only (ADR 0124).

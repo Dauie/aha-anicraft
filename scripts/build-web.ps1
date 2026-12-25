@@ -36,7 +36,7 @@ if (Get-Command rustup -ErrorAction SilentlyContinue) {
     }
 }
 
-& cargo build -p anicraft --bin anicraft --target wasm32-unknown-unknown --profile $CargoProfile
+& cargo build --locked -p anicraft --bin anicraft --target wasm32-unknown-unknown --profile $CargoProfile
 if ($LASTEXITCODE -ne 0) { throw 'cargo build failed' }
 
 $TargetDir = if ($env:CARGO_TARGET_DIR) { $env:CARGO_TARGET_DIR } else { Join-Path $Root 'target' }
@@ -47,10 +47,24 @@ if (Test-Path -LiteralPath $Out) { Remove-Item -Recurse -Force -LiteralPath $Out
 New-Item -ItemType Directory -Force $Out | Out-Null
 & wasm-bindgen --target web --no-typescript --out-dir $Out --out-name anicraft $Wasm
 if ($LASTEXITCODE -ne 0) { throw 'wasm-bindgen failed' }
-Copy-Item -LiteralPath (Join-Path $Root 'packaging\web\index.html') -Destination (Join-Path $Out 'index.html')
-Copy-Item -LiteralPath (Join-Path $Root 'assets\app-icon\hicolor\128x128\apps\ai.storyteller.anicraft.png') -Destination (Join-Path $Out 'anicraft.png')
+foreach ($file in @('index.html', 'entry.js', 'editor.css')) {
+    Copy-Item -LiteralPath (Join-Path $Root "packaging/web/$file") -Destination (Join-Path $Out $file)
+}
+$icon = 'assets/app-icon/hicolor/128x128/apps/ai.storyteller.anicraft.png'
+if ($env:ANICRAFT_BUILD_CHANNEL -ceq 'nightly-v1') {
+    $index = Join-Path $Out 'index.html'
+    [IO.File]::WriteAllText($index, [IO.File]::ReadAllText($index).Replace('Aha Flipbook', 'Aha Flipbook Nightly'), [Text.UTF8Encoding]::new($false))
+    $icon = 'assets/app-icon/anicraft-nightly.png'
+}
+Copy-Item -LiteralPath (Join-Path $Root $icon) -Destination (Join-Path $Out 'anicraft.png')
+foreach ($file in @('NOTICE', 'LICENSE-MIT', 'LICENSE-APACHE', 'ATTRIBUTION.md', 'assets/app-icon/LICENSE.txt', 'docs/legal/third-party-inventory.txt', 'licenses/fonts/UFL-1.0-Ubuntu-font.txt', 'licenses/fonts/LICENSE-Hack.txt', 'licenses/fonts/OFL-1.1-NotoEmoji.txt', 'licenses/fonts/LICENSE-emoji-icon-font.txt', 'licenses/icons/LICENSE-lucide.txt')) {
+    $dest = if ($file.StartsWith('licenses/')) { $file } else { "licenses/$file" }
+    $path = Join-Path $Out $dest
+    [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($path)) | Out-Null
+    Copy-Item -LiteralPath (Join-Path $Root $file) -Destination $path
+}
 # The user guide beside the editor: Help › User Guide opens guide/index.html (ADR 0069).
-cargo run -q -p anicraft-cli -- guide --out (Join-Path $Out 'guide')
+cargo run --locked -q -p anicraft-cli -- guide --out (Join-Path $Out 'guide')
 if ($LASTEXITCODE -ne 0) { throw 'writing the user guide failed' }
 
 $Bytes = (Get-Item -LiteralPath (Join-Path $Out 'anicraft_bg.wasm')).Length

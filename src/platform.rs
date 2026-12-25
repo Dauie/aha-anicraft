@@ -643,7 +643,7 @@ pub fn save_settings(json: &str) -> Result<(), String> {
 /// folder, or browser storage on the web. `None` when there is none yet.
 pub fn load_thumbnail(key: &str) -> Option<Vec<u8>> {
     #[cfg(target_arch = "wasm32")]
-    return crate::web::storage_get(&format!("anicraft.thumb.{key}")).and_then(|t| anicraft_engine::doc::base64_decode(&t));
+    return crate::web::storage_get(&crate::web::thumbnail_key(key)).and_then(|t| anicraft_engine::doc::base64_decode(&t));
     #[cfg(not(target_arch = "wasm32"))]
     config_dir().and_then(|d| read_thumbnail_file(&d.join("Thumbnails").join(format!("{key}.png")))) // i18n-exempt: a folder name
 }
@@ -669,7 +669,7 @@ pub fn read_thumbnail_file(path: &Path) -> Option<Vec<u8>> {
 /// desktop. Reads no picture bytes, so an oversized or undecodable one still counts as present.
 pub fn thumbnail_present(key: &str) -> bool {
     #[cfg(target_arch = "wasm32")]
-    return crate::web::storage_get(&format!("anicraft.thumb.{key}")).is_some();
+    return crate::web::storage_get(&crate::web::thumbnail_key(key)).is_some();
     #[cfg(not(target_arch = "wasm32"))]
     config_dir().is_some_and(|d| thumbnail_file_present(&d.join("Thumbnails").join(format!("{key}.png")))) // i18n-exempt: a folder name
 }
@@ -684,7 +684,7 @@ pub fn thumbnail_file_present(path: &Path) -> bool {
 /// Keeps a recent file's picture (a small PNG) for the start screen.
 pub fn save_thumbnail(key: &str, png: &[u8]) -> Result<(), String> {
     #[cfg(target_arch = "wasm32")]
-    return crate::web::storage_set(&format!("anicraft.thumb.{key}"), &anicraft_engine::doc::base64_encode(png));
+    return crate::web::storage_set(&crate::web::thumbnail_key(key), &anicraft_engine::doc::base64_encode(png));
     #[cfg(not(target_arch = "wasm32"))]
     {
         let dir = config_dir().ok_or(tr!("no settings folder on this system"))?.join("Thumbnails"); // i18n-exempt: a folder name
@@ -826,8 +826,8 @@ pub fn app_id() -> &'static str {
 /// translated (the channel is said in text, never only in the art).
 pub const fn name_for(identity: LaunchIdentity) -> &'static str {
     match identity {
-        LaunchIdentity::Stable => tr_noop!("AniCraft"),
-        LaunchIdentity::NightlyV1 => tr_noop!("AniCraft Nightly"),
+        LaunchIdentity::Stable => tr_noop!("Aha Flipbook"),
+        LaunchIdentity::NightlyV1 => tr_noop!("Aha Flipbook Nightly"),
     }
 }
 
@@ -835,7 +835,7 @@ pub fn name() -> &'static str {
     name_for(identity())
 }
 
-/// Whether the services that belong to one installed copy may run: the updater, the control
+/// Whether the services that belong to one installed copy may run: the control
 /// port, the agent link and the applications-menu entry. Nightly has none of them.
 pub fn stable_services_allowed() -> bool {
     identity() == LaunchIdentity::Stable
@@ -1154,7 +1154,7 @@ pub fn filters(cmd: &str) -> (&'static str, &'static [&'static str]) {
         "swatch.export" => (tr_noop!("Swatch file"), &["json"]),
         "swatch.import" => (tr_noop!("Swatch file or GIMP palette"), &["json", "gpl"]),
         "data.import_table" => (tr_noop!("Data table (CSV, TSV or JSON)"), &["csv", "tsv", "tab", "txt", "json"]),
-        _ => (tr_noop!("AniCraft document"), &["anicraft"]),
+        _ => (tr_noop!("Aha Flipbook document"), &["anicraft"]),
     }
 }
 
@@ -1462,8 +1462,8 @@ mod profile_tests {
         assert_ne!(APP_ID_NIGHTLY_PACKAGE, APP_ID_NIGHTLY);
         assert!(APP_ID_NIGHTLY_PACKAGE.starts_with(APP_ID));
         // The names differ too, so a window title or About pane always says the channel.
-        assert_eq!(name_for(LaunchIdentity::Stable), "AniCraft");
-        assert_eq!(name_for(LaunchIdentity::NightlyV1), "AniCraft Nightly");
+        assert_eq!(name_for(LaunchIdentity::Stable), "Aha Flipbook");
+        assert_eq!(name_for(LaunchIdentity::NightlyV1), "Aha Flipbook Nightly");
         // And the Nightly tiles are different art from stable's.
         assert_ne!(icon_png(LaunchIdentity::NightlyV1, false), icon_png(LaunchIdentity::Stable, false));
         assert_ne!(icon_png(LaunchIdentity::NightlyV1, true), icon_png(LaunchIdentity::Stable, true));
@@ -1481,7 +1481,7 @@ mod profile_tests {
         assert_eq!(identity(), LaunchIdentity::Stable);
         assert!(stable_services_allowed());
         assert_eq!(app_id(), APP_ID);
-        assert_eq!(name(), "AniCraft");
+        assert_eq!(name(), "Aha Flipbook");
     }
 }
 
@@ -1799,4 +1799,11 @@ mod tests {
         assert!(!thumbnail_file_present(&dir), "a folder is not a picture");
         std::fs::remove_dir_all(&dir).unwrap();
     }
+}
+
+#[cfg(test)]
+#[test]
+fn studio_channel_names_are_exact() {
+    assert_eq!(name_for(LaunchIdentity::Stable), "Aha Flipbook");
+    assert_eq!(name_for(LaunchIdentity::NightlyV1), "Aha Flipbook Nightly");
 }

@@ -407,8 +407,6 @@ impl PolyStarOptions {
 }
 
 pub struct App {
-    #[cfg(not(target_arch = "wasm32"))]
-    pub(crate) updates: crate::updates::Updates,
     /// The live control port, with `--control` (ADR 0104).
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) remote: Option<crate::remote::Remote>,
@@ -832,10 +830,10 @@ pub const VIEW_SHORTCUTS: &[(&str, &str)] = &[
 pub const VIEW_UNBOUND: &[&str] = &["view.panel.align", "view.panel.layer_depth", "view.panel.motion_editor", "view.panel.array", "view.panel.frame_picker"];
 
 impl App {
-    /// Show the last update's result once the native window begins drawing.
+    /// Both the menu and the command-line panel show local information only.
     #[cfg(not(target_arch = "wasm32"))]
-    pub fn show_update_outcome_on_start(&mut self) {
-        self.updates.startup();
+    pub(crate) fn show_update_policy(&mut self) {
+        self.status_ok(tr!("Updates for Aha Flipbook are managed through Aha Store."));
     }
 
     pub fn new(cc: &eframe::CreationContext<'_>, session: Session, shot: Option<PathBuf>) -> App {
@@ -892,8 +890,6 @@ impl App {
         // The editor draws as Animate does: merge drawing, until Object Drawing (J) is switched on.
         session.style.object_drawing = false;
         let mut app = App {
-            #[cfg(not(target_arch = "wasm32"))]
-            updates: Default::default(),
             #[cfg(not(target_arch = "wasm32"))]
             remote: None,
             #[cfg(not(target_arch = "wasm32"))]
@@ -1107,7 +1103,7 @@ impl App {
         app.apply_prefs(ctx);
         crate::brushtool::restore(&mut app);
         app.decode_sounds();
-        app.status_ok(tr!("Welcome to AniCraft. Press Enter to play the sample animation."));
+        app.status_ok(tr!("Welcome to Aha Flipbook. Press Enter to play the sample animation."));
         if let Some(e) = recovery_err {
             app.status_err(e);
         }
@@ -1321,7 +1317,7 @@ impl App {
     /// holds now, in the same frame.
     pub fn reload_themes(&mut self, ctx: &egui::Context) {
         let Some(dir) = self.themes_dir.clone() else {
-            self.status_err(tr!("This copy of AniCraft has no themes folder"));
+            self.status_err(tr!("This copy of Aha Flipbook has no themes folder"));
             return;
         };
         self.themes = crate::theme_file::Library::scan(&dir);
@@ -1343,7 +1339,7 @@ impl App {
     /// isn't there yet.
     pub fn open_themes_folder(&mut self) {
         let Some(dir) = self.themes_dir.clone() else {
-            self.status_err(tr!("This copy of AniCraft has no themes folder"));
+            self.status_err(tr!("This copy of Aha Flipbook has no themes folder"));
             return;
         };
         match std::fs::create_dir_all(&dir).map_err(|e| e.to_string()).and_then(|()| platform::open_folder(&dir)) {
@@ -1356,7 +1352,7 @@ impl App {
     /// written to the themes folder as a file to start a theme from. It is listed at once.
     pub fn export_theme(&mut self, ctx: &egui::Context) {
         let Some(dir) = self.themes_dir.clone() else {
-            self.status_err(tr!("This copy of AniCraft has no themes folder"));
+            self.status_err(tr!("This copy of Aha Flipbook has no themes folder"));
             return;
         };
         let base = theme::palette();
@@ -1631,7 +1627,7 @@ impl App {
             .output()
             .is_ok_and(|o| o.status.success());
         if !made {
-            self.status_err(tr!("AniCraft reads video with ffmpeg, which is not on this computer: install it from ffmpeg.org."));
+            self.status_err(tr!("Aha Flipbook reads video with ffmpeg, which is not on this computer: install it from ffmpeg.org."));
             return;
         }
         self.perform_here("file.import_video", json!({"path": clip.display().to_string(), "mode": "reference"}));
@@ -1785,7 +1781,7 @@ impl App {
                 self.run("scene.select", json!({"scene": last}));
             }
             #[cfg(not(target_arch = "wasm32"))]
-            Some("updates") => self.updates.request(),
+            Some("updates") => self.show_update_policy(),
             Some("files") => self.show_files = true,
             Some("tabs") => crate::tabs::sample(self),
             Some("start") => {
@@ -3930,7 +3926,7 @@ impl App {
                 match v.get("report").and_then(Value::as_str) {
                     // An imported file: say what came across and what didn't, and that saving
                     // makes a new .anicraft document.
-                    Some(r) => self.status_ok(tr!("{report} Save to keep it as an AniCraft document.", report = r)),
+                    Some(r) => self.status_ok(tr!("{report} Save to keep it as an Aha Flipbook document.", report = r)),
                     None => match v["template"].as_str() {
                         Some(t) => self.status_ok(tr!("New document from the template “{name}”", name = crate::i18n::t_dyn(t))),
                         None => self.status_ok(if id == "file.open" || id == "file.open_recent" { tr!("Opened") } else { tr!("New document") }),
@@ -4510,7 +4506,7 @@ impl App {
         if !self.system_clipboard {
             return false;
         }
-        let own = !self.s.clipboard.is_empty() && platform::clipboard_text().is_some_and(|t| t == tr!("Copied from AniCraft"));
+        let own = !self.s.clipboard.is_empty() && platform::clipboard_text().is_some_and(|t| t == tr!("Copied from Aha Flipbook"));
         if own {
             return false;
         }
@@ -5043,7 +5039,7 @@ impl App {
     fn about_window(&mut self, ctx: &egui::Context) {
         let mut open = self.show_about;
         let nightly = !crate::platform::stable_services_allowed();
-        let title = if nightly { tr!("About AniCraft Nightly") } else { tr!("About AniCraft") };
+        let title = if nightly { tr!("About Aha Flipbook Nightly") } else { tr!("About Aha Flipbook") };
         let shown = crate::windows::new(ctx, title).id(egui::Id::unique("about_window")).open(&mut open).collapsible(false).resizable(false).show(ctx, |ui| {
             ui.add(egui::Image::new((app_mark(ctx).id(), egui::vec2(64.0, 64.0))));
             ui.heading(crate::platform::name());
@@ -5051,11 +5047,11 @@ impl App {
                 ui.label(tr!("Version {version}", version = env!("ANICRAFT_BUILT_VERSION")));
                 let commit = env!("ANICRAFT_BUILD_SHA");
                 ui.label(tr!("Built from commit {commit}", commit = &commit[..12.min(commit.len())]));
-                ui.label(tr!("This preview build is managed by ArtCraft Launcher; its updates come from there."));
+                ui.label(tr!("This is a preview build. Get updates through Aha Store."));
             } else {
                 ui.label(tr!("Version {version} · {stage}", version = env!("ANICRAFT_BUILT_VERSION"), stage = crate::i18n::t(RELEASE_STAGE)));
             }
-            ui.label(tr!("Open-source 2D vector animation studio, written in Rust."));
+            ui.label(tr!("An independent Aha Studio fork of AniCraft, written in Rust."));
             ui.label(trn!("{n} engine command — all available headless via anicraft-cli.", "{n} engine commands — all available headless via anicraft-cli.", commands().len()));
             ui.colored_label(T.text_dim, "MIT OR Apache-2.0"); // i18n-exempt: licence identifiers
             ui.label(theme::text(theme::Type::Caption, tr!("Typefaces: {fonts}", fonts = theme::font_summary())));
@@ -5084,7 +5080,7 @@ impl App {
         ];
         let mut opened: Option<Result<(), String>> = None;
         let shown = crate::windows::new(ctx, tr!("Project Files")).id(egui::Id::unique("files_window")).open(&mut open).collapsible(false).resizable(false).default_width(620.0).show(ctx, |ui| {
-            ui.label(theme::text(theme::Type::Label, tr!("Where AniCraft's documents and files are on this computer")));
+            ui.label(theme::text(theme::Type::Label, tr!("Where Aha Flipbook's documents and files are on this computer")));
             ui.add_space(4.0);
             egui::Grid::new("files").num_columns(3).spacing([10.0, 6.0]).striped(true).show(ui, |ui| {
                 for (label, path) in &entries {
@@ -5101,7 +5097,7 @@ impl App {
                 ui.end_row();
             });
             ui.add_space(4.0);
-            ui.label(theme::text(theme::Type::Caption, tr!("Saved documents and exports go where you type in the save box; a plain name lands in the folder AniCraft was started from.")));
+            ui.label(theme::text(theme::Type::Caption, tr!("Saved documents and exports go where you type in the save box; a plain name lands in the folder Aha Flipbook was started from.")));
         });
         crate::a11y::name_title_bar(&shown, tr!("Project Files"));
         match opened {
@@ -5286,10 +5282,6 @@ impl eframe::App for App {
         let clean = self.allow_close || self.shot.is_some();
         crate::tabs::finish_all(self, clean);
         #[cfg(not(target_arch = "wasm32"))]
-        if crate::platform::stable_services_allowed() {
-            self.updates.finish();
-        }
-        #[cfg(not(target_arch = "wasm32"))]
         crate::remote::finish(self);
         // Last, and once: macOS has no code path after `run_native`, so a clean quit is finished
         // here. Elsewhere `main`'s return path calls the same hook, which by then is a no-op.
@@ -5305,6 +5297,8 @@ impl eframe::App for App {
         #[cfg(not(target_arch = "wasm32"))]
         self.poll_file_dialog();
         self.frame(ui);
+        #[cfg(target_arch = "wasm32")]
+        crate::web::editor_frame(ui.ctx(), self);
         // A few frames drawn: the window started (#207).
         crate::startup::frame();
         #[cfg(not(target_arch = "wasm32"))]
@@ -5363,13 +5357,6 @@ impl App {
         if self.s.paint_preview != preview {
             self.s.paint_preview = preview;
             ctx.request_repaint();
-        }
-        #[cfg(not(target_arch = "wasm32"))]
-        {
-            let safe = crate::updates::safe_to_install(self);
-            if self.updates.show(&ctx, safe) {
-                return;
-            }
         }
         self.handle_screenshot(&ctx);
         // Brush strokes whose outlines are traced go into the document, before this frame's
@@ -5561,7 +5548,7 @@ impl App {
         // held, and so the next Ctrl/⌘+V comes through (issue #197). A browser sends that key
         // press whatever its clipboard holds.
         if std::mem::take(&mut self.copied) && !platform::WEB {
-            ctx.copy_text(tr!("Copied from AniCraft").to_string());
+            ctx.copy_text(tr!("Copied from Aha Flipbook").to_string());
         }
 
         // An edit late in this frame (after the stage drew) must be shown without waiting for

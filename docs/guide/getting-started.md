@@ -1,70 +1,31 @@
 # Getting started
 
-This chapter takes you from installing AniCraft to a finished, exported animation in about
-ten minutes. You'll draw a shape, make it move, save your work and export a GIF or a video.
+## Open Aha Flipbook
 
-AniCraft is in early alpha. Most of what an animator needs every day is in place, and this
-guide says plainly where something isn't there yet.
+Choose **Open Aha Flipbook** in Aha Store. The editor opens in a new tab. You can start a new document or press **Escape** to explore the sample animation. Press **F5** to insert a frame and **Ctrl+Z** to undo the change.
 
-## Install AniCraft
-
-Download AniCraft from the
-[releases page on GitHub](https://github.com/storytold/AniCraft/releases). Each release
-lists every build, with a `SHA256SUMS.txt` file so you can check what you downloaded.
-
-| System | What to download | How to install |
-|---|---|---|
-| Windows (x64 or ARM64) | the `.msi` installer | Double-click it. By default it installs for your account only and doesn't need an administrator. You can choose to install it for everyone on the computer instead. A portable `.zip` is there too if you'd rather not install. |
-| macOS (Apple silicon and Intel) | the `.dmg` | Open it and drag AniCraft to Applications. The app is signed and notarized. |
-| Linux (x86_64 or ARM64) | `.AppImage`, `.flatpak`, `.deb`, `.rpm`, `.pkg.tar.zst` or `.tar.gz` | The AppImage runs anywhere. Install the Flatpak with `flatpak install --user` and the file name. Use the `.deb` on Debian and Ubuntu, the `.rpm` on Fedora and openSUSE, and the `.pkg.tar.zst` on Arch Linux (`pacman -U` and the file name). |
-| FreeBSD | the `.tar.gz` | Unpack it anywhere. |
-
-Every installer sets AniCraft up to open `.anicraft` documents. Animate's `.fla` and `.xfl`
-files show AniCraft under "Open with", but your default app for them doesn't change. The
-command-line tool, `anicraft-cli`, is installed alongside the app (see
-[Working headless](working-headless.md)).
+Use **File › Save** to download a document. Browser recovery space is limited and clearing site data removes recovery copies and preferences. Save before reloading. Updates come through Aha Store, not through an installer in the editor.
 
 ### Running the AppImage
 
-The first time you start AniCraft from an `.AppImage`, a small card at the bottom right offers to
-**Add to Menu**. Say yes and AniCraft appears in your applications menu with its icon, and
-double-clicking a `.anicraft`, `.fla` or `.xfl` file opens it. Only your own data folder
-(`~/.local/share`) changes; nothing is installed for other users. **Not Now** puts the card away
-for good. Either way, **Preferences › About** has the button to add AniCraft to the menu or
-remove it again. If you move the AppImage or an update replaces it, the menu follows the copy
-you start next.
+No AppImage or application-menu integration is needed for this web edition.
 
 ### Portable copies
 
-The Windows `.zip` and the Linux `.tar.gz` are **portable**: they keep your preferences,
-autosaved work, logs, plug-ins, templates, brushes, filter presets, workspaces and recent files
-in a `data` folder beside AniCraft, not in your user folder. Unpack one onto a USB stick and
-your setup travels with it. A file named `anicraft-portable` next to the program is what makes a
-copy portable: delete it to use your user folder instead, or put one next to an `.AppImage` or
-next to `AniCraft.app` on a Mac to make those portable too. If the `data` folder can't be
-written (a read-only disc, say), AniCraft uses your user folder and says so. To bring your
-existing settings along, copy the contents of your user settings folder (Preferences › About
-shows it in an installed copy) into the portable copy's `data` folder.
+This edition does not use a desktop profile or portable settings folder. To work on another computer, save your `.anicraft` file and open it in the editor there.
 
-**Preferences › About** shows which kind of copy you are running and every folder it uses, each
-with an **Open** button.
-
-There is also a web version that runs in a modern browser. Sound starts on your first play
-through Web Audio. It can't export video or install plug-ins yet, and menu items that can't
-work there are dimmed and say why.
-
-To get newer versions later, choose **Help › Check for Updates…**.
+See [browser limits](troubleshooting-and-faq.md#the-web-version) for supported features.
 
 ## A note on keys
 
-This guide writes shortcuts the Windows and Linux way. On macOS, AniCraft uses ⌘ (Command)
+This guide writes shortcuts the Windows and Linux way. On macOS, Aha Flipbook uses ⌘ (Command)
 wherever the guide says Ctrl, and ⌥ (Option) wherever it says Alt. So **Ctrl+S** is **⌘S**
 on a Mac, and **Ctrl+Shift+S** is **⇧⌘S**. The menus always show the keys for your computer, and you can change any shortcut
 (see [Preferences, shortcuts and accessibility](preferences-shortcuts-accessibility.md)).
 
 ## The start screen
 
-When you open AniCraft without a document, the start screen appears.
+When you open Aha Flipbook without a document, the start screen appears.
 
 ![The start screen, with new document sizes, templates, Open, the sample animation and recent files](images/start-screen.png)
 
@@ -77,8 +38,8 @@ From here you can:
   banner (300 × 250), Social square (1080 × 1080 at 30 fps), Storyboard 16:9 (six labelled
   panels), Character turnaround and a Lip-sync mouth chart. Templates come with named layers,
   and with guides on a locked guide layer that show while you draw but never export.
-  Templates you save yourself appear under **My templates**.
-* **Open…**: open an AniCraft document, or an Animate `.fla` or `.xfl` file.
+  Creating your own reusable templates is a desktop-only feature.
+* **Open…**: open an Aha Flipbook document, or an Animate `.fla` or `.xfl` file.
 * **Sample animation**: open a short animation (a bouncing ball, a spinning star and a sun
   over hills, 48 frames at 24 fps) to look at and take apart.
 * **Recent**: your last documents, each with a picture of its first frame. You can pin
@@ -88,7 +49,7 @@ You can also drop a document anywhere on the window to open it.
 
 Press **Esc** to close the start screen and go back to the document behind it. To get the
 screen back later, choose **File › Start Screen**. If you'd rather not see it at every start,
-clear **Show this screen when AniCraft starts** at the bottom.
+clear **Show this screen when Aha Flipbook starts** at the bottom.
 
 The same choices are in the File menu: **File › New** (**Ctrl+N**, **⌘N** on macOS),
 **File › New from Template…**, **File › New from Sample**, **File › Open…** (**Ctrl+O**)
@@ -96,7 +57,7 @@ and **File › Open Recent**.
 
 ## The window at a glance
 
-![The AniCraft window with the sample animation: tools on the left, the stage in the middle, the timeline below and Properties and the Library on the right](images/workspace.png)
+![The Aha Flipbook window with the sample animation: tools on the left, the stage in the middle, the timeline below and Properties and the Library on the right](images/workspace.png)
 
 * The **Tools** panel is the column on the left.
 * The **stage** in the middle is your canvas. What's inside the stage rectangle is what your
@@ -143,35 +104,19 @@ the timeline header. Motion tweens, shape tweens and easing curves are in
 
 ## Save your work
 
-Choose **File › Save** (**Ctrl+S**). The first time, AniCraft asks for a name and a place.
-Documents are saved as `.anicraft` files. Each one is a single file that holds everything,
-including the images and sounds you imported. To save a copy under a new name, choose
-**File › Save As…** (**Ctrl+Shift+S**).
+Choose **File › Save** (**Ctrl+S**). Enter a name and confirm the download. Your browser decides where the `.anicraft` document goes. It contains the images and sounds you imported. Choose **File › Save As…** (**Ctrl+Shift+S**) for a different name. Saving again downloads a file; it does not edit the original file on your computer in place.
 
-You can have several documents open, each in its own tab (see
-[Document tabs](workspace.md#document-tabs)). Opening or creating another document never
-closes yours. If you close a tab or quit while a document has unsaved changes, AniCraft asks
-you first.
-
-To start new documents from this one later, choose **File › Save as Template…**. Give the
-template a name and a category. It then appears under **My templates** on the start screen.
+Use **File › Open** to reopen a downloaded document. You can have several documents open in [document tabs](workspace.md#document-tabs). Save changes to each one before closing the browser tab.
 
 ## Autosave and crash recovery
 
-While you work, AniCraft quietly keeps a recovery copy of your unsaved changes. By default it
-does this every minute, or after 25 changes, whichever comes first. The status bar shows when
-it last did ("autosaved just now"). The copy never replaces your own file. It is kept in
-AniCraft's settings folder and removed when you save or quit normally. Drawing never waits
-for it. Every open document has its own recovery copy.
+By default, Aha Flipbook tries to save a recovery copy in this browser’s site storage every minute or after 25 changes, whichever comes first. The status bar shows the last successful copy. Saving the document clears its recovery copy. Storage can fill up, and clearing site data removes recovery copies. Always download your own file.
 
-If AniCraft closes unexpectedly, the next start shows a **Recover unsaved work** window. It
-lists every document that had unsaved changes:
+If the editor finds a copy after an interruption, **Recover unsaved work** offers three choices:
 
-* **Restore** opens the work as an unsaved document, in a tab of its own. Save then puts it back where it was.
-  If the file was saved after the copy was made, Save asks for a new name instead, so
-  nothing is overwritten.
-* **Discard…** deletes the copy. You have to confirm it, because this can't be undone.
-* **Later** keeps the copy. **File › Recover Autosaved Documents…** brings it back.
+* **Restore** opens the copy as unsaved work. Save it to download a file.
+* **Discard…** deletes the copy after confirmation.
+* **Later** keeps it for **File › Recover Autosaved Documents…**.
 
 To change how often autosave runs, or to turn it off, go to **Preferences › Files ›
 Autosave**.
@@ -186,8 +131,8 @@ Every change you make can be undone:
   go straight back to that point.
 
 A whole drag counts as one step, however long it takes. Because undo is always there,
-AniCraft doesn't stop you with "are you sure?" questions for everyday edits. When something
-big disappears, the status bar says how to undo it. AniCraft only asks first when the loss
+Aha Flipbook doesn't stop you with "are you sure?" questions for everyday edits. When something
+big disappears, the status bar says how to undo it. Aha Flipbook only asks first when the loss
 would be hard to recover, such as deleting a scene full of artwork or discarding autosaved
 work.
 
@@ -196,17 +141,9 @@ work.
 To export an **animated GIF**:
 
 1. Choose **File › Export › Export Animated GIF…**.
-2. Pick a name and a folder. AniCraft writes the GIF straight away, with the whole movie,
-   looping.
+2. Name the GIF and confirm the download. It contains the whole movie and loops.
 
-To export a **video**:
-
-1. Install ffmpeg, the free video tool, if you haven't already. AniCraft uses your own copy
-   of ffmpeg and doesn't include a video encoder. If it can't find ffmpeg, it tells you how
-   to get it.
-2. Choose **File › Export › Export Video…**.
-3. Pick a name ending in `.webm` (the default, royalty-free) or `.mp4`. The video includes
-   your movie's sound.
+**Video export is unavailable in the browser.** Installing a video encoder on your computer will not add it to this web editor.
 
 For full-colour animation with real transparency, which GIF can't do, use **Export Animated
 PNG…** or **Export Animated WebP…** in the same menu. To set up several formats at once and

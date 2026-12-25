@@ -3,7 +3,7 @@
 Titles, captions, speech bubbles, scores and name boxes: this chapter covers the Text tool, the
 fonts it uses, the three kinds of text, and how text looks when you export.
 
-A note on keys: AniCraft uses **Ctrl** on Windows and Linux and **⌘** (Command) on macOS, and
+A note on keys: Aha Flipbook uses **Ctrl** on Windows and Linux and **⌘** (Command) on macOS, and
 **Alt** is **⌥** (Option) on macOS. So **Ctrl+B** is **⌘B** on a Mac.
 
 ## Typing text
@@ -26,7 +26,7 @@ Animate.
 
 | Row | What it sets |
 |---|---|
-| **Font** | The typeface: any font on your computer. |
+| **Font** | The typeface, from the built-in fonts. |
 | **Size** | The size in pixels, with the text colour beside it. |
 | **Style** | **B** for bold and **I** for italic, then **Left**, **Centre** or **Right** alignment. |
 | **Spacing** | **Letters** (letter spacing) and **Lines** (line spacing), in pixels. |
@@ -37,7 +37,7 @@ Animate.
 | **Margins** | Space kept clear at the left and right of each line, in pixels. |
 
 Bold and italic use the matching face of the font (for example, its Bold or Italic file). If a
-font has no bold or italic face, AniCraft doesn't fake one.
+font has no bold or italic face, Aha Flipbook doesn't fake one.
 
 With the text selected (not being typed in), a change applies to the whole block. Where the
 characters differ, the row shows the first one's value and says **mixed**.
@@ -59,36 +59,28 @@ Things to know:
   are red. To start a new style, set it in Properties with nothing selected, then type.
 * **Paragraph settings** (alignment, indent, margins and line spacing) apply to every paragraph
   your selection touches. Press **Enter** inside a paragraph and both halves keep its settings.
-* **Copy and paste keeps the styles inside AniCraft.** Text pasted from other apps comes in
+* **Copy and paste keeps the styles inside Aha Flipbook.** Text pasted from other apps comes in
   plain, in the style of the text before it.
 * While you type, the box over the stage shows the colours, sizes, italics, underlines and
-  superscripts in AniCraft's interface font; the stage shows the real fonts and alignment.
+  superscripts in Aha Flipbook's interface font; the stage shows the real fonts and alignment.
 * **Superscript and subscript** use the size and offset the font itself suggests.
 * Text set by a script in a dynamic or input field uses the field's first style.
 
 ## Fonts on your computer
 
-The **Font** menu lists the fonts installed on your computer, plus Inter, which comes with
-AniCraft. There is nothing to set up: install a font in your system as usual and it shows up the
-next time AniCraft starts.
+The web editor uses built-in fonts only. Installing a font on your computer does not add it to the **Font** menu.
 
 ### Your text looks the same everywhere
 
-AniCraft saves the shapes of the letters with the document. So a file you send to someone looks
+Aha Flipbook saves the shapes of the letters with the document. So a file you send to someone looks
 exactly the same on their computer, even if they don't have the font, and so do your exports.
 
-If you edit text whose font isn't on this computer, AniCraft lays it out again with the default
+If you edit text whose font is unavailable in the web editor, Aha Flipbook lays it out again with the default
 font and tells you, so nothing changes behind your back.
 
 ### Missing characters
 
-If your font doesn't have a character you type (a letter from another script, or a symbol),
-AniCraft draws that character with another font on your computer that has it, and tells you
-which one. The rest of the block stays in your font, and the lines keep their height. For the
-best look, pick a font that covers your language.
-
-A character that no font on your computer has shows as an empty box, and AniCraft tells you how
-many there are.
+A character that none of the built-in fonts can draw appears as an empty box. Check the text on the stage before exporting.
 
 ### Hebrew, Arabic and other right-to-left text
 
@@ -266,13 +258,13 @@ editable as text, so keep a copy if you might want to change the words.
 ## Text in exports
 
 Because the letter shapes are saved with the document, text comes out exactly as you see it on
-the stage in every picture export: PNG, PNG sequences, GIF, animated PNG and WebP, video, sprite
+the stage in every picture export: PNG, PNG sequences, GIF, animated PNG and WebP, sprite
 sheets, SVG and Lottie. Fields show their authored text, box and border there. Each colour in a
 block is drawn in its colour, and in SVG, characters with a link are a link.
 
 In the **HTML canvas** export, the movie plays in a web browser:
 
-* static text, and the authored text of fields, is drawn exactly as in AniCraft;
+* static text, and the authored text of fields, is drawn exactly as in Aha Flipbook;
 * input fields become real text boxes over the movie, so the browser's input methods, on-screen
   keyboards on phones and tablets, and the clipboard all work. Filters on an input field show
   on its box and border there; what the viewer types is drawn by the browser, without them
@@ -287,7 +279,7 @@ case, numerals, punctuation, or the characters in the field's text). The page th
 outlines of just those letters and draws the field with them in every browser. A few things to
 know:
 
-* AniCraft reads the font's own licence setting first. If the font doesn't allow embedding, or
+* Aha Flipbook reads the font's own licence setting first. If the font doesn't allow embedding, or
   only allows the whole font, nothing is embedded and the export report says so; the field
   uses the browser's fonts as before.
 * Embedded letters are drawn one by one, without kerning or ligatures, so spacing can differ
@@ -295,7 +287,7 @@ know:
 * Only dynamic fields use them. An input field is a real text box, drawn by the browser.
 * A character you didn't embed makes that word fall back to the browser's font.
 
-AniCraft doesn't put font files in the web page: it has no way to make a web font that keeps to
+Aha Flipbook doesn't put font files in the web page: it has no way to make a web font that keeps to
 every licence. Embedding only matters for text that changes while the movie plays.
 
 See [Exporting and Publish](exporting-and-publish.md) for every format.
@@ -306,8 +298,7 @@ When you open an Animate document, its text comes across as text you can edit, w
 size, colour, bold and italic, superscript and subscript, links, alignment, indents, margins,
 spacing, position and wrapping. Each Animate text block stays one block, with every run's style
 kept, and its filters. Dynamic and input fields come across as fields, with their names, boxes,
-borders and line types. Fonts that aren't on
-your computer use the default font, and the status bar names them. See
+borders and line types. Fonts unavailable in the web editor use a built-in substitute, and the status bar names them. See
 [Opening Animate files](opening-animate-files.md).
 
 Not there yet: vertical text and text along a path.

@@ -42,4 +42,5 @@ if [[ -s "$ICONS/anicraft-padded-1024.png" ]] && [[ "$(png_size "$ICONS/anicraft
 fi
 
 if [[ "$failed" != 0 ]]; then exit 1; fi
+bash "$ROOT/scripts/icons.sh" --check
 echo "app icons ok"

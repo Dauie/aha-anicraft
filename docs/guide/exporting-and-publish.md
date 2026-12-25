@@ -1,6 +1,6 @@
 # Exporting and Publish
 
-Get your animation out of AniCraft: as pictures, animated images, video, a web page, Lottie, a
+Get your animation out of Aha Flipbook: as pictures, animated images, a web page, Lottie, a
 sprite sheet or a soundtrack. Export one format at a time from **File › Export**, or set up
 several once in **Publish Settings** and write them all with one key.
 
@@ -18,13 +18,13 @@ On a Mac, read **⌘** wherever this chapter says **Ctrl** (so **Ctrl+Shift+F12*
 | Animated GIF | **Export Animated GIF…** | Short loops anywhere; 256 colours |
 | Animated PNG | **Export Animated PNG…** | Full colour and real transparency, for the web and chat apps |
 | Animated WebP | **Export Animated WebP…** | Like animated PNG, lossless and usually smaller |
-| Video | **Export Video…** | WebM or MP4, made by ffmpeg installed on your computer |
+| Video | Not available in the browser | Use a PNG sequence or an animated image |
 | Sprite sheet | **Export Sprite Sheet…** | Frames in a grid on one PNG plus a JSON frame map, for game engines |
 | Lottie | **Export Lottie Animation…** | A JSON animation for websites and apps |
 | HTML canvas | **Export HTML Canvas…** | One web page that plays the movie, buttons and scripts included |
 | Audio | **Export Audio…** | The soundtrack as a WAV file |
 
-The picture exports (PNG, sequences, GIF, animated PNG and WebP, video and sprite sheets) draw
+The picture exports (PNG, sequences, GIF, animated PNG and WebP, and sprite sheets) draw
 exactly what the stage shows: tweens, masks, filters, blend modes, colour effects, text and the
 camera included. SVG, Lottie and HTML canvas come very close, and say what they can't write.
 Guide layers never export, and layers shown as outlines on the stage export as normal artwork.
@@ -32,16 +32,14 @@ Guide layers never export, and layers shown as outlines on the stage export as n
 ## Exporting one format
 
 1. Choose the item from **File › Export**.
-2. Pick where to save it. For **Export PNG Sequence…** you pick a folder.
-3. AniCraft exports and the status bar says where the file went, with its size.
+2. Confirm the download name. A single file downloads directly. Multiple files, including a frame sequence, download as a ZIP.
+3. Check your browser’s downloads for the result. The editor does not write into a folder on your computer.
 
 File › Export uses the usual settings: the whole movie, every scene in order, at 100 %, and the
 current frame for PNG and SVG stills. To choose frames, scale, looping or a background, use
 **Publish Settings** (below): you can turn on just the one format you need.
 
-If the file is already there, AniCraft asks before replacing it. A sprite sheet asks if either
-the PNG or its frame map is there, and a PNG or SVG sequence asks if the folder already holds
-exported frames of its kind.
+Your browser controls how it handles a duplicate download name. Check the saved file before discarding an earlier copy.
 
 ## Notes on each format
 
@@ -66,20 +64,7 @@ exported frames of its kind.
 
 ### Video
 
-AniCraft makes video with **ffmpeg**, a free program you install yourself from ffmpeg.org.
-AniCraft doesn't bundle a video encoder.
-
-* End the file name in `.webm` for **WebM** (VP9, royalty-free; the default) or `.mp4` for
-  **MP4** (H.264, if your ffmpeg has that encoder).
-* The soundtrack goes in too: Opus in WebM, AAC in MP4. Turn off **Include sound** in Publish
-  Settings for a silent video.
-* AniCraft finds ffmpeg on your system path. To use another copy, set the `ANICRAFT_FFMPEG`
-  environment variable to its location. If ffmpeg can't be found, AniCraft says how to get it.
-* Odd sizes are padded to even ones, which most video formats need.
-* Button sounds stay out of the soundtrack.
-* Video exports need permission to create a temporary file beside the target. On success they
-  replace the destination entry rather than write through it. A failed or cancelled export leaves
-  an existing file in place; after an interrupted export a leftover `.anicraft-video-…` file can remain.
+Video export is not available in the browser. Installing ffmpeg will not enable it. Download an animated GIF, PNG or WebP for a loop. To finish a video in another tool, export a PNG sequence and, if needed, a separate WAV soundtrack.
 
 ### Sprite sheet
 
@@ -92,7 +77,7 @@ stage colour.
 
 A Lottie JSON animation for websites and apps. Shapes, placed bitmaps (embedded as PNG assets),
 strokes, solid and gradient fills, colour effects, opacity and masks come across, and every frame
-shows what AniCraft shows.
+shows what Aha Flipbook shows.
 
 Tweens become Lottie keyframes with Lottie's own eases, so the file stays small and the motion
 is smooth on any screen: No Ease, Classic Ease, Quad, Cubic, Back and Bounce, Bézier handles
@@ -128,7 +113,7 @@ a server or send it as one file.
   Settings you can turn off **Scale to the browser window**, turn off **Include sounds**, and set
   the **Page title**.
 * Filters (Drop Shadow, Blur, Glow, Bevel, Gradient Glow, Gradient Bevel and Adjust Color) and
-  every blend mode look as they do in AniCraft. A filtered symbol that doesn't change is filtered
+  every blend mode look as they do in Aha Flipbook. A filtered symbol that doesn't change is filtered
   once; large filtered symbols that change every frame can slow the page down, as in any
   browser movie, so keep animated filters small.
 * Plug-in frame scripts are left out of the page, and 9-slice symbols are scaled as a whole. The
@@ -156,7 +141,7 @@ work. Your choices are saved in the document, and every change can be undone.
 | HTML canvas | Page title, Include sounds, Scale to the browser window |
 | Animated GIF | Frames, Scale, Loop |
 | Animated PNG, Animated WebP | Frames, Scale, Playback (Loop forever or a number of plays), Stage colour as background |
-| Video | Frames, Scale, Include sound |
+| Video | Unavailable in the browser |
 | Lottie | Frames, Stage colour as background |
 | Sprite sheet | Frames, Scale, Columns, Padding, Stage colour as background |
 | PNG sequence | Frames, Scale, Stage colour as background |
@@ -169,15 +154,7 @@ count through the whole movie, scene after scene.
 
 ### Output names
 
-Output names are relative to the folder your document is saved in, and `{name}` stands for the
-document's name. The defaults are `{name}.html`, `{name}.gif`, `{name}_animated.png`,
-`{name}.webp`, `{name}.webm`, `{name}.json`, `{name}_sheet.png`, `{name}_frames` (a folder),
-`{name}.png`, `{name}.svg` and `{name}.wav`. **Default** puts a format's usual name back.
-
-* You can put outputs in folders below the document's, for example `web/{name}.html`.
-* A name can't point outside the document's folder, and two formats can't write the same file.
-* A name without an extension gets the format's. `{name}` is the only placeholder.
-* Each name is checked as you type, and the full path shows below it.
+`{name}` stands for your document’s name. Choose a different output name for each format. Subfolders such as `web/` describe the layout inside a ZIP download, not folders on your computer. **Default** restores a format’s usual name.
 
 ### Presets
 
@@ -196,15 +173,9 @@ Presets live in your preferences, not in the document.
 Choose **File › Publish** (**Shift+F12**), or press **Publish** at the bottom of Publish
 Settings.
 
-1. If the document has never been saved, AniCraft asks you to save it first, since the files go
-   beside it.
-2. If any output is already there, AniCraft asks once before replacing it. Files that this
-   session published itself are replaced without asking again.
-3. The formats publish in the background, so you can keep working. A window shows each format's
-   progress, with **Cancel**.
-4. When it finishes, the **Publish report** lists, for each format, what it wrote, what it
-   skipped and why (video in a browser, audio with no sounds), what it left out, or why it
-   failed.
+1. Save a copy of your document before publishing.
+2. Check the **Publish report** for completed, skipped and failed formats. Video is skipped in the browser, as is audio when there are no sounds.
+3. Find the output in your browser’s downloads. Several files arrive together as a ZIP.
 
 One failing format doesn't stop the others.
 
@@ -218,11 +189,10 @@ frame downloads as the picture itself.
 
 ## From the command line
 
-Every export and Publish also run without opening the window, for batch work and build
-scripts. See [Working headless](working-headless.md).
+The upstream desktop CLI can automate exports. The web editor does not install a CLI. See [Working headless](working-headless.md).
 
 ## Not yet
 
 * Lossy WebP.
 * Reading Animate's own publish settings from an Animate file.
-* Placeholders other than `{name}`, and outputs outside the document's folder.
+* Placeholders other than `{name}`, and writing directly to a desktop folder.

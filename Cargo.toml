@@ -155,7 +155,6 @@ craft-control.workspace = true
 craft-ui.workspace = true
 craft-tablet.workspace = true
 craft-nightly = { git = "https://github.com/storytold/craft-libs", rev = "ab3f6a7693b1012044e97451f6c4ac07919c92d5" }
-craft-update = { git = "https://github.com/storytold/craft-libs", rev = "ab3f6a7693b1012044e97451f6c4ac07919c92d5" }
 
 eframe = { workspace = true, features = ["links"] }
 rfd.workspace = true
@@ -175,13 +174,12 @@ fmv-macos-events = "=0.1.0"
 # Waits for the answer of a file dialog shown as a sheet (`platform::start_file_dialog`).
 pollster.workspace = true
 
-# The system's high-contrast setting (ADR 0064): one registry value. MIT, already in the tree
-# through craft-update.
+# The system's high-contrast setting (ADR 0064): one registry value. MIT.
 [target.'cfg(windows)'.dependencies]
 winreg = "0.55"
 # The Nightly build's explicit AppUserModelID, set before any window exists so the taskbar, the
 # Start menu and Alt-Tab keep Nightly apart from Stable (src/process_identity.rs). MIT, the same
-# version and features PhotoCraft pins; both modules are already in the tree through craft-update.
+# version and features PhotoCraft pins.
 winsafe = { version = "=0.0.29", default-features = false, features = ["user", "shell"] }
 
 # The web build (ADR 0036, docs/web.md). The window draws with WebGL2 (glow): every current
@@ -199,6 +197,10 @@ cpal = { git = "https://github.com/storytold/cpal", rev = "a75dc0d8110096ce65e92
 # In the browser the page's language (navigator.languages) is the system's.
 sys-locale = { version = "0.3", features = ["js"] }
 web-sys = { version = "0.3", features = ["BeforeUnloadEvent", "Blob", "BlobPropertyBag", "CssStyleDeclaration", "DomRect", "DragEvent", "Document", "Element", "Event", "EventTarget", "File", "FileList", "HtmlAnchorElement", "HtmlCanvasElement", "HtmlElement", "HtmlInputElement", "KeyboardEvent", "MediaQueryList", "Navigator", "Storage", "Url", "Window", "console"] }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
+# The upstream updater is compiled only for its existing native regression suite.
+craft-update = { git = "https://github.com/storytold/craft-libs", rev = "ab3f6a7693b1012044e97451f6c4ac07919c92d5" }
 
 [dev-dependencies]
 # Native GPU regression tests open an adapter outside the window event loop.

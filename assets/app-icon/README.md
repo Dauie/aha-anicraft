@@ -1,4 +1,24 @@
-# AniCraft app icon
+# Aha Flipbook application artwork
+
+The stable master is `anicraft.svg`. The compact and scalable exports carry the same Aha
+Flipbook mark. Names on disk follow the existing file, profile and platform identifiers.
+The native-size PNGs are checked-in design exports: 16, 24, 32, 48, 64, 128, 256 and 512 px
+under `hicolor/`, an unpadded 1024 px master and macOS canvases at 512 and 1024 px with a
+centred 824/1024 design area. Update the approved exports together when the mark changes.
+
+Run `scripts/icons.sh` after replacing the exports, or `scripts/icons.sh --check` to detect
+stale derivatives. The Python 3 standard-library generator builds both nine-frame Windows
+icons, the Nightly runtime PNGs, eleven macOS ICNS slots and `nightly-provenance.json`.
+The Nightly palette shifts toward cool blue without changing coverage. The 20 and 40 px
+frames come from a premultiplied area reduction of the 256 px master. The ICNS sizes use the
+padded 1024 px canvas, not an upscale. Shell integration still requires native platform QA.
+
+`trace.py` and the following notes document the original artwork only. The historical
+palette, source files and commands below do **not** regenerate the Aha artwork.
+
+## Historical upstream artwork (not shipped as the app icon)
+
+### AniCraft app icon
 
 **Creature:** an engraved rabbit, AniCraft's mascot.
 

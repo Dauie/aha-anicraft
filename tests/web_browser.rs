@@ -361,13 +361,14 @@ fn started(t: &mut DevTools) {
         let text = t.eval("document.getElementById('anicraft_loading')?.textContent ?? null");
         match text.as_str() {
             None => break,
-            Some(s) if s.contains("could not start") => panic!("{s}"),
+            Some(s) if s.contains("could not start") || s.contains("needs WebGL") => panic!("{s}"),
             Some(_) => assert!(Instant::now() < until, "the editor did not start in three minutes"),
         }
         t.pump(Duration::from_millis(250));
     }
     t.pump(Duration::from_millis(1000));
-    t.eval("document.getElementById('anicraft_canvas').focus(); true");
+    assert_eq!(t.eval("document.activeElement === document.getElementById('anicraft_canvas')"), json!(true), "startup focuses the canvas itself");
+    assert_eq!(t.eval("localStorage.getItem('anicraft.prefs')"), Value::Null, "the upstream preferences key stays untouched");
     // Leave the start screen for the document (the sample animation).
     t.key("Escape", "Escape", 27, false, None);
 }
@@ -386,7 +387,7 @@ fn zip_entries(zip: &[u8]) -> usize {
 fn an_artist_can_work_in_a_real_browser() {
     let repo = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
     let web = std::env::var_os("ANICRAFT_WEB_DIR").map_or_else(|| repo.join("web"), PathBuf::from);
-    for f in ["index.html", "anicraft.js", "anicraft_bg.wasm"] {
+    for f in ["index.html", "entry.js", "editor.css", "anicraft.js", "anicraft_bg.wasm", "guide/index.html", "licenses/NOTICE"] {
         assert!(web.join(f).is_file(), "{} is missing: build the web editor first (scripts/build-web.sh)", web.join(f).display());
     }
     let dir = std::env::temp_dir().join(format!("anicraft-web-check-{}", std::process::id()));
@@ -417,7 +418,7 @@ fn an_artist_can_work_in_a_real_browser() {
     let sample: Value = serde_json::from_slice(saved).expect("the saved document is the .anicraft JSON");
 
     // Preferences are kept in the site's storage (#56): the saved file is now a recent one.
-    let prefs = t.eval("localStorage.getItem('anicraft.prefs')");
+    let prefs = t.eval("localStorage.getItem((document.title.includes('Aha Flipbook Nightly') ? 'com.ahaos.studio.flipbook.nightly/prefs' : 'com.ahaos.studio.flipbook/stable/prefs'))");
     assert!(prefs.as_str().is_some_and(|p| p.contains(name.as_str())), "the preferences in the site's storage list the saved file as recent: {prefs}");
 
     // Open (#55): another document that happens to have the open one's name, as a backup in
@@ -465,7 +466,7 @@ fn an_artist_can_work_in_a_real_browser() {
 
     // Preferences are read back when the page loads (#56): with autosave set to every edit,
     // one edit after a reload leaves a recovery copy in the site's storage at once.
-    t.eval("(() => { const p = JSON.parse(localStorage.getItem('anicraft.prefs')); p.autosave_edits = 1; localStorage.setItem('anicraft.prefs', JSON.stringify(p)); return true; })()");
+    t.eval("(() => { const p = JSON.parse(localStorage.getItem((document.title.includes('Aha Flipbook Nightly') ? 'com.ahaos.studio.flipbook.nightly/prefs' : 'com.ahaos.studio.flipbook/stable/prefs'))); p.autosave_edits = 1; localStorage.setItem((document.title.includes('Aha Flipbook Nightly') ? 'com.ahaos.studio.flipbook.nightly/prefs' : 'com.ahaos.studio.flipbook/stable/prefs'), JSON.stringify(p)); return true; })()");
     t.call("Page.reload", json!({}));
     // Unsaved work (the inserted frame) asks before leaving: the browser's own question.
     assert!(t.event("Page.javascriptDialogOpening", Duration::from_secs(10)).is_some(), "leaving with unsaved work asks first");
@@ -473,7 +474,7 @@ fn an_artist_can_work_in_a_real_browser() {
     t.pump(Duration::from_millis(1000));
     started(&mut t);
     assert_eq!(t.eval("window.anicraftCheck ?? null"), Value::Null, "the page was reloaded");
-    let recovery = "Object.keys(localStorage).filter((k) => k.startsWith('anicraft.recovery.')).length";
+    let recovery = "Object.keys(localStorage).filter((k) => k.startsWith((document.title.includes('Aha Flipbook Nightly') ? 'com.ahaos.studio.flipbook.nightly/recovery.' : 'com.ahaos.studio.flipbook/stable/recovery.'))).length";
     assert_eq!(t.eval(recovery), json!(0), "nothing to recover before an edit");
     t.key("F5", "F5", 116, false, None);
     let until = Instant::now() + Duration::from_secs(20);
@@ -483,7 +484,7 @@ fn an_artist_can_work_in_a_real_browser() {
         t.pump(Duration::from_millis(300));
     }
     assert_ne!(t.eval(recovery), json!(0), "the reloaded editor read autosave-every-edit from its preferences and kept a recovery copy");
-    assert_eq!(t.eval("JSON.parse(localStorage.getItem('anicraft.prefs')).autosave_edits"), json!(1), "and the preference is still what was set");
+    assert_eq!(t.eval("JSON.parse(localStorage.getItem((document.title.includes('Aha Flipbook Nightly') ? 'com.ahaos.studio.flipbook.nightly/prefs' : 'com.ahaos.studio.flipbook/stable/prefs'))).autosave_edits"), json!(1), "and the preference is still what was set");
 
     // Nothing went wrong on the way that the page reported.
     t.pump(Duration::from_millis(300));

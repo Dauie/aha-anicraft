@@ -15,7 +15,7 @@ On a Mac, read **⌘** wherever this chapter says **Ctrl** (so **Ctrl+Enter** is
   field.
 * **Test Movie** plays it all live, in its own window.
 
-Interactivity runs in Test Movie and in the HTML canvas export. Every other export (video, GIF,
+Interactivity runs in Test Movie and in the HTML canvas export. Every other export (GIF,
 PNG and so on) shows the timeline as you authored it, playing straight through.
 
 ## Naming instances
