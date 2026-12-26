@@ -407,6 +407,8 @@ impl PolyStarOptions {
 }
 
 pub struct App {
+    /// Keys of a slow frame that wait for the next ones.
+    keystrokes: crate::keystrokes::Keystrokes,
     /// The live control port, with `--control` (ADR 0104).
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) remote: Option<crate::remote::Remote>,
@@ -1076,6 +1078,7 @@ impl App {
             themes: Default::default(),
             themes_dir: None,
             theme_missing_said: None,
+            keystrokes: Default::default(),
             key_script: Default::default(),
             shot_ease_menu: std::cell::Cell::new(None),
             shot_click: std::cell::Cell::new(None),
@@ -5239,6 +5242,7 @@ impl eframe::App for App {
     /// pressed and released over two frames before they begin, as a person's would be, then a
     /// scroll to the end of what it opened.
     fn raw_input_hook(&mut self, ctx: &egui::Context, raw: &mut egui::RawInput) {
+        self.keystrokes.hand_over(ctx, raw, crate::keystrokes::Place::of(ctx));
         // Native focus loss does not send a click outside the menu.
         if raw.events.iter().any(|event| matches!(event, egui::Event::WindowFocused(false))) {
             egui::Popup::close_all(ctx);

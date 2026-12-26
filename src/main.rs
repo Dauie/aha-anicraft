@@ -63,6 +63,8 @@ mod gpu_watch;
 mod gradient_tool;
 mod icons;
 mod keymap;
+#[cfg_attr(not(test), expect(dead_code, reason = "shared with the other editors: the places for sheet cells are not used here"))]
+mod keystrokes;
 #[cfg(not(target_arch = "wasm32"))]
 mod launch_profile;
 mod library;
@@ -771,6 +773,8 @@ mod parenting_ui_tests;
 mod tilt_ui_tests;
 #[cfg(test)]
 mod long_stroke_tests;
+#[cfg(test)]
+mod fast_typing_tests;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 mod pen_ui_tests;
 mod ink;
