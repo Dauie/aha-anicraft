@@ -5100,6 +5100,7 @@ impl App {
     }
 
     /// Help › Project Files: where the docs, source and saved files live, with buttons to open them.
+    #[cfg(not(target_arch = "wasm32"))]
     fn files_window(&mut self, ctx: &egui::Context) {
         let mut open = self.show_files;
         let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
@@ -5145,6 +5146,25 @@ impl App {
             None => {}
         }
         self.show_files = open;
+    }
+
+    /// In the browser, show the current document and where to find saved files and help.
+    #[cfg(target_arch = "wasm32")]
+    fn files_window(&mut self, ctx: &egui::Context) {
+        let mut open = self.show_files;
+        let title = tr!("Project Files");
+        let mut guide = false;
+        let shown = crate::windows::new(ctx, title).id(egui::Id::unique("files_window")).open(&mut open).collapsible(false).resizable(false).show(ctx, |ui| {
+            ui.label(tr!("Current document"));
+            ui.label(crate::tabs::active_name(self));
+            ui.label(tr!("Choose where to save in the browser's save box. For downloads, check your browser's downloads list."));
+            guide = ui.button(tr!("User Guide")).clicked();
+        });
+        crate::a11y::name_title_bar(&shown, title);
+        self.show_files = open;
+        if guide {
+            self.open_user_guide();
+        }
     }
 }
 

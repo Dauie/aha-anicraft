@@ -17,6 +17,15 @@ fn read(rel: &str) -> String {
     std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display())).replace("\r\n", "\n")
 }
 
+#[test]
+fn project_files_keeps_the_build_directory_out_of_the_browser() {
+    let app = read("src/app.rs");
+    let (_, native) = app.split_once("#[cfg(not(target_arch = \"wasm32\"))]\n    fn files_window(").expect("desktop Project Files must be excluded from Wasm");
+    let (_, browser) = native.split_once("#[cfg(target_arch = \"wasm32\")]\n    fn files_window(").expect("the browser must still offer Project Files");
+    let (body, _) = browser.split_once("\n    }\n").expect("browser Project Files method ends here");
+    assert!(!body.contains("CARGO_MANIFEST_DIR"), "browser Project Files must not embed the build directory");
+}
+
 /// The value of `<key>name</key>` followed by `<string>value</string>` in a plist.
 fn plist_string(plist: &str, key: &str) -> Option<String> {
     let rest = &plist[plist.find(&format!("<key>{key}</key>"))?..];
