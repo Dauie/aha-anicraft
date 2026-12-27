@@ -469,7 +469,11 @@ fn already_open(app: &App, id: &str, params: &Value) -> Option<usize> {
 /// The shown document is the one the app started with, untouched: what is opened takes its
 /// place.
 fn gives_way(app: &App) -> bool {
-    app.tabs.slots.get(app.tabs.active).is_some_and(|s| s.placeholder) && app.s.path.is_none() && !app.s.is_dirty() && app.s.history_len() == 0
+    app.tabs.slots.get(app.tabs.active).is_some_and(|s| s.placeholder)
+        && !app.saves.pending_for(app.s.origin)
+        && app.s.path.is_none()
+        && !app.s.is_dirty()
+        && app.s.history_len() == 0
 }
 
 /// Runs a command that brings a document (New, Open, a recent file, a template, a restored
@@ -537,8 +541,8 @@ fn remove_parked(app: &mut App, id: u64) {
         return;
     }
     let slot = app.tabs.slots.remove(i);
-    app.saves.forget(id);
     if let Some(mut p) = slot.parked {
+        app.saves.forget(p.s.origin);
         p.saver.finish(&p.s, true);
     }
     if i < app.tabs.active {
@@ -569,7 +573,7 @@ fn close_now(app: &mut App, id: u64) -> bool {
     }
     settle(app);
     // The last document: the window always has one.
-    app.saves.forget(id);
+    app.saves.forget(app.s.origin);
     app.recovery.doc.finish(&app.s, true);
     app.recovery.doc = app.recovery.for_new_document();
     app.s.replace_document(Document::default(), None);

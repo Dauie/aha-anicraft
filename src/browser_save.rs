@@ -45,6 +45,10 @@ impl Saves {
         !self.open.is_empty()
     }
 
+    pub fn pending_for(&self, document: u64) -> bool {
+        self.open.iter().any(|save| save.document == document)
+    }
+
     pub fn suggestion(&self, document: u64) -> Option<&str> {
         self.suggestions.get(&document).map(String::as_str)
     }

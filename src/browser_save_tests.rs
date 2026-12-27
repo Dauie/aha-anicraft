@@ -133,6 +133,39 @@ fn the_actual_file_name_is_not_the_safe_next_picker_suggestion() {
 }
 
 #[test]
+fn closing_another_tab_does_not_forget_a_documents_safe_picker_name() {
+    let mut app = changed();
+    // The first document's origin can match the second tab's ID. These counters are independent.
+    let first = app.tabs.active_id() + 1;
+    app.s.origin = first;
+    save(&mut app, "walk.anicraft");
+    settle(&mut app, 1, Outcome::File { name: "chosen.bin".into(), suggested_name: Some("walk.anicraft".into()), displaced: None });
+    app.perform("file.new", json!({})).unwrap();
+    assert_eq!(app.tabs.active_id(), first);
+    assert_ne!(app.s.origin, first);
+    crate::tabs::close_active(&mut app);
+    crate::tabs::tick(&mut app, &egui::Context::default());
+    assert_eq!(app.s.origin, first);
+    assert_eq!(app.save_suggestion(), "walk.anicraft");
+}
+
+#[test]
+fn new_keeps_the_startup_tab_with_a_pending_save_after_undo_to_clean() {
+    let mut app = changed();
+    let first = app.s.origin;
+    save(&mut app, "walk.anicraft");
+    app.run("edit.undo", json!({})).unwrap();
+    assert!(!app.s.is_dirty() && app.s.path.is_none() && app.s.history_len() == 0);
+    assert_eq!(app.s.info()["history"]["redo"], 1);
+    app.perform("file.new", json!({})).unwrap();
+    assert_ne!(app.s.origin, first);
+    written(&mut app, 1, "walk.anicraft");
+    let previous = crate::tabs::session_of(&mut app, first).expect("the undone live version is still open");
+    assert!(previous.is_dirty());
+    assert_eq!(previous.info()["history"]["redo"], 1);
+}
+
+#[test]
 fn what_is_drawn_while_the_dialog_is_open_stays_unsaved() {
     let mut app = changed();
     save(&mut app, "walk.anicraft");
