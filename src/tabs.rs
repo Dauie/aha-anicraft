@@ -265,9 +265,9 @@ pub fn window_title(app: &App) -> String {
     format!("{} — {name}{}", crate::platform::name(), if app.s.is_dirty() { " •" } else { "" }) // i18n-exempt: the product name and the document's
 }
 
-/// Whether any open document has unsaved changes.
+/// Whether leaving would abandon changes or an unfinished write.
 pub fn any_dirty(app: &App) -> bool {
-    (0..app.tabs.len()).any(|i| session(app, i).is_some_and(Session::is_dirty))
+    app.saves.pending() || (0..app.tabs.len()).any(|i| session(app, i).is_some_and(Session::is_dirty))
 }
 
 /// The tabs with unsaved changes that still need a decision, in the bar's order.
@@ -622,6 +622,12 @@ pub fn quit(app: &mut App) {
 /// The names of the documents the close question is about.
 pub fn asked_about(app: &App) -> Vec<String> {
     let Some(flow) = &app.tabs.closing else { return Vec::new() };
+    if flow.quit && app.saves.pending()
+        || flow.ids.first().and_then(|&id| app.tabs.index_of(id)).and_then(|i| session(app, i))
+            .is_some_and(|s| app.saves.waiting(s.origin))
+    {
+        return Vec::new();
+    }
     let all = infos(app);
     let named = |id: &u64| all.iter().find(|t| t.id == *id && t.dirty).map(|t| t.name.clone());
     if flow.quit { flow.ids.iter().filter_map(named).collect() } else { flow.ids.first().and_then(named).into_iter().collect() }
@@ -682,6 +688,9 @@ pub fn tick(app: &mut App, ctx: &egui::Context) {
         crate::ink::flush(app);
     }
     loop {
+        if flow.quit && app.saves.pending() {
+            break;
+        }
         if flow.quit && (!flow.saving || flow.ids.is_empty()) {
             let ids = dirty_ids(app, &flow.discarded);
             if ids != flow.ids {
@@ -702,7 +711,12 @@ pub fn tick(app: &mut App, ctx: &egui::Context) {
             flow.ids.remove(0);
             continue;
         };
-        if !session(app, i).is_some_and(Session::is_dirty) {
+        let Some(s) = session(app, i) else { return };
+        // Undo can reach the old saved state before a write replaces it. Wait before treating it as clean.
+        if app.saves.waiting(s.origin) {
+            break;
+        }
+        if !s.is_dirty() {
             // Saved, or never changed. A quit leaves the tab: the window is about to go.
             if !flow.quit && !close_now(app, id) {
                 return;
@@ -728,10 +742,6 @@ pub fn tick(app: &mut App, ctx: &egui::Context) {
         }
         if app.prompt.is_some() || app.confirm.is_some() || app.file_dialog_open() {
             // Save As is asking for a name, or whether to replace a file.
-            break;
-        }
-        if app.saves.waiting(app.s.origin) {
-            // The browser's save dialog is open, or the file is being written.
             break;
         }
         // The save was cancelled or failed: the document stays open, and so does the window.

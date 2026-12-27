@@ -1191,10 +1191,16 @@ impl App {
         let saving = (self.in_browser && matches!(id, "file.save" | "file.save_as")).then(|| self.s.save_point());
         let result = self.s.execute(id, &params);
         if let Some(before) = saving {
-            if result.is_ok()
-                && let Some((path, bytes)) = anicraft_engine::vfs::take_written().pop()
-            {
-                crate::browser_save::start(self, id, before, &path, bytes);
+            if result.is_ok() {
+                if let Some(path) = self.s.path.clone()
+                    && let Some(bytes) = anicraft_engine::vfs::take_written_at(&path)
+                {
+                    crate::browser_save::start(self, id, before, &path, bytes);
+                } else {
+                    self.s.return_to(before);
+                    self.status_err(tr!("Could not save: no document data was written."));
+                    return None;
+                }
             }
         } else if self.in_browser && id.starts_with("file.") {
             // In a browser, what a save or an export wrote is in memory: hand it to the

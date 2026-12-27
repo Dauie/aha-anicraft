@@ -10,8 +10,8 @@ use std::path::{Path, PathBuf};
 
 /// How the browser's part of a save ended.
 pub enum Outcome {
-    /// The file with this name is written.
-    File(String),
+    /// The file is written. If it replaced another document's file, that document is no longer saved.
+    File { name: String, displaced: Option<u64> },
     /// The browser took the file as a download with this name. It never says whether the download was finished.
     Downloaded(String),
     /// The user closed the save dialog.
@@ -37,6 +37,11 @@ pub struct Saves {
 }
 
 impl Saves {
+    /// Whether any document has an unfinished save.
+    pub fn pending(&self) -> bool {
+        !self.open.is_empty()
+    }
+
     /// Whether a save of `document` is on its way.
     pub fn waiting(&self, document: u64) -> bool {
         self.open.iter().any(|save| save.document == document)
@@ -70,7 +75,12 @@ pub fn settle(app: &mut App, ticket: u64, outcome: Outcome) {
     let Some(at) = app.saves.open.iter().position(|save| save.ticket == ticket) else { return };
     let save = app.saves.open.remove(at);
     match outcome {
-        Outcome::File(name) => {
+        Outcome::File { name, displaced } => {
+            if let Some(document) = displaced
+                && let Some(s) = crate::tabs::session_of(app, document)
+            {
+                s.mark_unsaved();
+            }
             let path = PathBuf::from(&name);
             if let Some(s) = crate::tabs::session_of(app, save.document) {
                 s.saved_to(path.clone(), save.state);

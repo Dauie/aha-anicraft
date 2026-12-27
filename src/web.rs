@@ -346,7 +346,7 @@ pub fn save_file(ticket: u64, document: u64, name: &str, same_file: bool, bytes:
     let suggested = name.to_string();
     crate::save_dialog::save(&document.to_string(), name, tr!("Aha Flipbook document"), same_file, bytes, move |saved| {
         let outcome = match saved {
-            Saved::File(name) => SaveOutcome::File(name),
+            Saved::File { name, displaced } => SaveOutcome::File { name, displaced: displaced.and_then(|id| id.parse().ok()) },
             Saved::Cancelled => SaveOutcome::Cancelled,
             Saved::Failed(e) => SaveOutcome::Failed(e),
             Saved::NoDialog(bytes) => match try_download(&suggested, &bytes) {

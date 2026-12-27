@@ -4,7 +4,6 @@
 //! Save must not write one over the other's file. Nothing is kept after the page closes.
 
 use std::cell::RefCell;
-use std::collections::HashMap;
 use std::path::Path;
 
 use js_sys::{Array, Function, Object, Promise, Reflect, Uint8Array};
@@ -13,8 +12,8 @@ use wasm_bindgen_futures::{JsFuture, future_to_promise, spawn_local};
 
 /// How a save ended.
 pub enum Saved {
-    /// The file with this name is written and closed.
-    File(String),
+    /// The file is written and closed; if it replaced another document's file, give that document's key.
+    File { name: String, displaced: Option<String> },
     /// The user closed the dialog without choosing a file: nothing is written.
     Cancelled,
     /// The file could not be written, with the browser's reason.
@@ -23,18 +22,26 @@ pub enum Saved {
     NoDialog(Vec<u8>),
 }
 
-/// A file the user chose.
-struct Kept {
+struct Owner {
+    document: String,
+    /// The name for ordinary Save, if this handle can still be reused without asking.
+    reusable_name: Option<String>,
+}
+
+struct Write {
+    document: String,
+    finished: Promise,
+}
+
+/// Track a physical file independently of its owner's most recent save or the name on its tab.
+struct File {
     handle: JsValue,
-    name: String,
-    /// Ends with the last write to the file. Each write waits for the one before, so an older save never ends up on
-    /// top of a newer one.
-    last: Promise,
+    owner: Option<Owner>,
+    writes: Vec<Write>,
 }
 
 thread_local! {
-    /// The file of each document that was saved through the dialog.
-    static KEPT: RefCell<HashMap<String, Kept>> = RefCell::new(HashMap::new());
+    static FILES: RefCell<Vec<File>> = const { RefCell::new(Vec::new()) };
 }
 
 /// Whether this browser has a save dialog.
@@ -47,89 +54,120 @@ pub fn available() -> bool {
 /// file type in the dialog. `done` hears how it ended. Call it soon after the user's click or key: the browser opens
 /// the dialog only then.
 pub fn save(document: &str, name: &str, kind: &str, same_file: bool, bytes: Vec<u8>, done: impl FnOnce(Saved) + 'static) {
-    let kept = KEPT.with_borrow(|files| files.get(document).is_some_and(|kept| kept.name == name));
-    if same_file && kept {
-        write(document, bytes, done);
-        return;
-    }
-    let chosen = match open_dialog(name, kind) {
-        Ok(chosen) => chosen,
-        Err(()) => return done(Saved::NoDialog(bytes)),
-    };
+    let kept = same_file.then(|| FILES.with_borrow(|files| {
+        files.iter().find(|file| file.can_reuse(document, name)).map(|file| file.handle.clone())
+    })).flatten();
+    let dialog = if kept.is_none() {
+        match open_dialog(name, kind) {
+            Ok(chosen) => Some(chosen),
+            Err(()) => return done(Saved::NoDialog(bytes)),
+        }
+    } else { None };
     let (document, name) = (document.to_owned(), name.to_owned());
     spawn_local(async move {
-        match JsFuture::from(chosen).await {
-            Ok(handle) => {
-                let chosen = text(&handle, "name").unwrap_or_else(|| name.clone());
-                let last = take_over(&document, &handle).await;
-                KEPT.with_borrow_mut(|files| files.insert(document.clone(), Kept { handle, name: chosen.clone(), last }));
-                if extension(&chosen) == extension(&name) {
-                    write(&document, bytes, done);
-                } else {
-                    // The bytes are of the type that was suggested. The next Save asks again: it must not take the
-                    // chosen ending for the document's type.
-                    write(&document, bytes, move |saved| done(if let Saved::File(_) = saved { Saved::File(name) } else { saved }));
-                    KEPT.with_borrow_mut(|files| files.remove(&document));
-                }
-            }
-            Err(error) if text(&error, "name").as_deref() == Some("AbortError") => done(Saved::Cancelled),
-            // The page may not show the dialog, in a frame for example.
-            Err(_) => done(Saved::NoDialog(bytes)),
+        let reuse = dialog.is_none();
+        let handle = match dialog {
+            Some(chosen) => match JsFuture::from(chosen).await {
+                Ok(handle) => handle,
+                Err(error) if text(&error, "name").as_deref() == Some("AbortError") => return done(Saved::Cancelled),
+                // The page may not show the dialog, in a frame for example.
+                Err(_) => return done(Saved::NoDialog(bytes)),
+            },
+            None => kept.expect("a save without a picker has its handle"),
+        };
+        let chosen = text(&handle, "name").unwrap_or_else(|| name.clone());
+        let mut compared = Vec::new();
+        loop {
+            let other = FILES.with_borrow(|files| files.iter()
+                .find(|file| file.handle != handle && !compared.iter().any(|(key, _)| *key == file.handle))
+                .map(|file| file.handle.clone()));
+            let Some(other) = other else { break };
+            let same = call(&other, "isSameEntry", Some(&handle)).await.ok().and_then(|answer| answer.as_bool());
+            compared.push((other, same));
         }
+        // There is no await between finishing the comparisons and registering the write. If a picker
+        // resolved while comparing, its new file was compared too before we got here.
+        enqueue(document, name, chosen, handle, reuse, &compared, bytes, done);
     });
 }
 
-/// Takes the file `handle` from every other document that has it: the user chose to replace it, so their next Save must
-/// ask again and not write over it. Answers a promise that ends with the writes already on their way to it.
-async fn take_over(document: &str, handle: &JsValue) -> Promise {
-    let (mut compared, writes) = (Vec::new(), Array::new());
-    loop {
-        let other = KEPT.with_borrow(|files| {
-            let mut others = files.iter().filter(|(key, _)| key.as_str() != document);
-            others.find(|(_, kept)| !compared.contains(&kept.handle)).map(|(key, kept)| (key.clone(), kept.handle.clone()))
-        });
-        let Some((key, other)) = other else { break };
-        // A file that can't be compared counts as the same: asking once too often loses nothing.
-        let same = call(&other, "isSameEntry", Some(handle)).await.ok().and_then(|answer| answer.as_bool()).unwrap_or(true);
-        KEPT.with_borrow_mut(|files| {
-            if same && files.get(&key).is_some_and(|kept| kept.handle == other)
-                && let Some(kept) = files.remove(&key)
-            {
-                writes.push(&kept.last);
-            }
-        });
-        compared.push(other);
+impl File {
+    fn can_reuse(&self, document: &str, name: &str) -> bool {
+        self.owner.as_ref().is_some_and(|owner| owner.document == document && owner.reusable_name.as_deref() == Some(name))
+            && self.writes.iter().all(|write| write.document == document)
     }
-    if let Some(own) = KEPT.with_borrow(|files| files.get(document).map(|kept| kept.last.clone())) {
-        writes.push(&own);
-    }
-    Promise::all(&writes)
 }
 
-/// Writes `bytes` into the file kept for `document`, after the writes already on their way.
-fn write(document: &str, bytes: Vec<u8>, done: impl FnOnce(Saved) + 'static) {
-    let document = document.to_owned();
-    KEPT.with_borrow_mut(|files| {
-        let Some(kept) = files.get_mut(&document) else { return done(Saved::Failed(tr!("no file was chosen").into())) };
-        let (handle, name, before) = (kept.handle.clone(), kept.name.clone(), kept.last.clone());
-        kept.last = future_to_promise(async move {
-            // It ends well whatever became of the write itself.
-            let _ = JsFuture::from(before).await;
-            done(match write_file(&handle, &bytes).await {
-                Ok(()) => Saved::File(name),
-                Err(error) => {
-                    // Moved, deleted or refused: the next Save asks for a file again.
-                    KEPT.with_borrow_mut(|files| {
-                        if files.get(&document).is_some_and(|kept| kept.handle == handle) {
-                            files.remove(&document);
-                        }
-                    });
-                    Saved::Failed(reason(&error))
+fn enqueue(document: String, name: String, chosen: String, handle: JsValue, reuse: bool, compared: &[(JsValue, Option<bool>)], bytes: Vec<u8>, done: impl FnOnce(Saved) + 'static) {
+    let registered = FILES.with_borrow_mut(|files| {
+        files.retain(|file| file.owner.is_some() || !file.writes.is_empty());
+        let relation = |file: &File| {
+            if file.handle == handle { Some(true) } else { compared.iter().find(|(key, _)| *key == file.handle).and_then(|(_, same)| *same) }
+        };
+        // Without file identity we can't safely order writes or tell which saved document they replace.
+        if files.iter().any(|file| relation(file).is_none()) {
+            return Err((done, Saved::Failed(tr!("The browser could not verify which file was chosen.").into())));
+        }
+        let at = files.iter().position(|file| relation(file) == Some(true));
+        // A different document may have chosen this file since we read the retained handle.
+        if reuse && !at.is_some_and(|i| files[i].can_reuse(&document, &name)) {
+            return Err((done, Saved::Cancelled));
+        }
+        let prior = Array::new();
+        for (i, file) in files.iter().enumerate() {
+            // Keep writes to the same file and successive saves of a document in order.
+            for write in &file.writes {
+                if at == Some(i) || write.document == document {
+                    prior.push(&write.finished);
                 }
+            }
+        }
+        let at = at.unwrap_or_else(|| {
+            files.push(File { handle: handle.clone(), owner: None, writes: Vec::new() });
+            files.len() - 1
+        });
+        let key = files[at].handle.clone();
+        let writer = document.clone();
+        let finished = future_to_promise(async move {
+            let _ = JsFuture::from(Promise::all(&prior)).await;
+            let result = write_file(&handle, &bytes).await;
+            let reusable = extension(&chosen) == extension(&name);
+            let displaced = finish(&key, document, reusable.then(|| chosen.clone()), result.is_ok());
+            done(match result {
+                Ok(()) => Saved::File { name: if reusable { chosen } else { name }, displaced },
+                Err(error) => Saved::Failed(reason(&error)),
             });
             Ok(JsValue::UNDEFINED)
         });
+        files[at].writes.push(Write { document: writer, finished });
+        Ok(())
     });
+    if let Err((done, result)) = registered {
+        done(result);
+    }
+}
+
+fn finish(handle: &JsValue, document: String, reusable_name: Option<String>, success: bool) -> Option<String> {
+    FILES.with_borrow_mut(|files| {
+        let at = files.iter().position(|file| &file.handle == handle).expect("the pending write keeps its file tracked");
+        files[at].writes.remove(0);
+        if !success {
+            if let Some(owner) = &mut files[at].owner
+                && owner.document == document
+            {
+                // A move, deletion or refusal makes the next Save ask for the file again.
+                owner.reusable_name = None;
+            }
+            return None;
+        }
+        for (i, file) in files.iter_mut().enumerate() {
+            if i != at && file.owner.as_ref().is_some_and(|owner| owner.document == document) {
+                file.owner = None;
+            }
+        }
+        let previous = files[at].owner.replace(Owner { document: document.clone(), reusable_name });
+        previous.filter(|owner| owner.document != document).map(|owner| owner.document)
+    })
 }
 
 /// The file has the new contents only once it is closed; until then it keeps the old ones.
