@@ -50,9 +50,12 @@ autosave) work. On another host, serve over HTTPS for the same reason. Compressi
 
 ## How it differs from the desktop app
 
-* **Opening and importing** use the browser's file picker. **Saving and exporting** download
-  the file: Save asks for the file name the first time, then downloads under that name. The
-  browser picks the folder, usually Downloads. An export of several files (a PNG or SVG
+* **Opening and importing** use the browser's file picker. **Save** opens the browser's save
+  dialog the first time and then writes into the same file. The document counts as saved once the
+  file is written; closing the dialog leaves it unsaved. A browser without that dialog (Firefox,
+  Safari) downloads the file instead. It never says whether the download was finished, so the
+  document still counts as unsaved. **Exports** are always downloads: the browser picks the
+  folder, usually Downloads. An export of several files (a PNG or SVG
   sequence, a sprite sheet with its frame map, a publish) arrives as one ZIP named after its
   folder, `frames.zip`: a browser drops most of a run of separate downloads.
 * **A file you open always opens**, in a tab of its own, even when a document of the same name

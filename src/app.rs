@@ -714,6 +714,10 @@ pub struct App {
     /// one could not be made (the files then went one by one).
     web_archive: Option<String>,
     web_archive_failed: Option<String>,
+    /// Saves and exports go to the browser instead of a disk (tests turn it on).
+    pub(crate) in_browser: bool,
+    /// In a browser: the saves on their way.
+    pub(crate) saves: crate::browser_save::Saves,
     /// Paste looks at the system clipboard for a picture from another app (#263). Off in
     /// screenshot runs and tests, which must not depend on what this computer last copied.
     system_clipboard: bool,
@@ -1057,6 +1061,8 @@ impl App {
             copied: false,
             web_archive: None,
             web_archive_failed: None,
+            in_browser: platform::WEB,
+            saves: Default::default(),
             system_clipboard: !shot_mode && !platform::WEB,
             swallowed_paste: platform::SwallowedPaste::default(),
             last_revision: 0,
@@ -1182,8 +1188,15 @@ impl App {
         // Strokes still on their way in are painted first: commands run in the order they
         // were asked for (ADR 0129).
         crate::ink::flush(self);
+        let saving = (self.in_browser && matches!(id, "file.save" | "file.save_as")).then(|| self.s.save_point());
         let result = self.s.execute(id, &params);
-        if platform::WEB && id.starts_with("file.") {
+        if let Some(before) = saving {
+            if result.is_ok()
+                && let Some((path, bytes)) = anicraft_engine::vfs::take_written().pop()
+            {
+                crate::browser_save::start(self, id, before, &path, bytes);
+            }
+        } else if self.in_browser && id.starts_with("file.") {
             // In a browser, what a save or an export wrote is in memory: hand it to the
             // browser as downloads (ADR 0036).
             // Several files (a sequence) leave as one ZIP: a browser drops most of a run of
@@ -3952,14 +3965,14 @@ impl App {
                 self.recovery.discarded(v["discarded"].as_str().unwrap_or(""));
                 self.status_ok(tr!("Discarded the autosaved copy"));
             }
+            // The browser has yet to say how it ended (`browser_save`).
+            "file.save" | "file.save_as" if self.in_browser => {}
             "file.save" | "file.save_as" => {
                 // The start screen's picture of it (ADR 0059).
                 if let Some(saved) = v["saved"].as_str() {
                     crate::recent::capture(self, std::path::Path::new(saved));
                 }
-                // In a browser the file goes to the downloads (ADR 0036).
-                let path = v["saved"].as_str().unwrap_or("");
-                self.status_ok(if platform::WEB { tr!("Saved {path} to your downloads", path = path) } else { tr!("Saved {path}", path = path) });
+                self.status_ok(tr!("Saved {path}", path = v["saved"].as_str().unwrap_or("")));
             }
             "data.import_table" => crate::data_ui::imported(self, v),
             "data.unbind" => {
@@ -4448,6 +4461,12 @@ impl App {
                 // (`open_picked`); a save or export asks for the download's name below.
                 self.playing = false;
                 platform::pick_file(id);
+                return;
+            }
+            if matches!(id, "file.save" | "file.save_as") && platform::has_save_dialog() {
+                // The browser's own dialog asks for the name and about replacing a file.
+                self.playing = false;
+                self.perform(id, json!({key: text, "confirm": true}));
                 return;
             }
             if is_file && self.prefs.native_dialogs && self.shot.is_none() && !platform::WEB {
@@ -5374,6 +5393,7 @@ impl App {
         if let Some(p) = platform::picked_file() {
             self.open_picked(p);
         }
+        crate::browser_save::tick(self);
         // Documents the system handed over while running (macOS: Finder, the Dock; ADR 0062).
         for r in platform::take_requests() {
             // Not while a file dialog is up (a sheet on macOS, the plug-in Browse… one too): its

@@ -228,6 +228,14 @@ fn session(app: &App, i: usize) -> Option<&Session> {
     Some(slot.parked.as_ref().map_or(&app.s, |p| &p.s))
 }
 
+/// The open document `origin` ([`Session::origin`]), in whatever tab it is now.
+pub fn session_of(app: &mut App, origin: u64) -> Option<&mut Session> {
+    if app.s.origin == origin {
+        return Some(&mut app.s);
+    }
+    app.tabs.slots.iter_mut().filter_map(|slot| slot.parked.as_mut()).map(|parked| &mut parked.s).find(|s| s.origin == origin)
+}
+
 /// What tab `i` shows.
 pub fn info(app: &App, i: usize) -> Option<TabInfo> {
     let slot = app.tabs.slots.get(i)?;
@@ -720,6 +728,10 @@ pub fn tick(app: &mut App, ctx: &egui::Context) {
         }
         if app.prompt.is_some() || app.confirm.is_some() || app.file_dialog_open() {
             // Save As is asking for a name, or whether to replace a file.
+            break;
+        }
+        if app.saves.waiting(app.s.origin) {
+            // The browser's save dialog is open, or the file is being written.
             break;
         }
         // The save was cancelled or failed: the document stays open, and so does the window.

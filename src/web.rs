@@ -14,7 +14,9 @@
 //! Nothing here can panic on what the browser returns: every call that can fail is checked
 //! and a failure degrades (no storage: autosave is off and says so; no picker: nothing opens).
 
+use crate::browser_save::Outcome;
 use crate::platform::Picked;
+use crate::save_dialog::Saved;
 use anicraft_engine::doc::Document;
 use anicraft_engine::recovery::{Entry, Outcome, RecoveryMeta, WriteStats};
 use std::cell::{Cell, RefCell};
@@ -55,6 +57,8 @@ thread_local! {
     /// The editor's context, to wake it when something arrives.
     static CTX: RefCell<Option<egui::Context>> = const { RefCell::new(None) };
     static UNSAVED: Cell<bool> = const { Cell::new(false) };
+    /// The saves that ended, with their tickets, until the editor takes them.
+    static SAVED: RefCell<Vec<(u64, Outcome)>> = const { RefCell::new(Vec::new()) };
     /// Sessions whose tab is still open (they hold their lock); `None` until the browser said.
     static LIVE: RefCell<Option<Vec<String>>> = const { RefCell::new(None) };
     /// Where the pointer is over the canvas while files are dragged (CSS pixels from its
@@ -333,6 +337,33 @@ pub fn take_dropped() -> Option<(u64, ReadFiles)> {
     DROPPED.with(|d| {
         let mut d = d.borrow_mut();
         (!d.is_empty()).then(|| d.remove(0))
+    })
+}
+
+/// Saves a document through the browser's save dialog, or as a download when the browser has none
+/// ([`crate::platform::save_file`]).
+pub fn save_file(ticket: u64, document: u64, name: &str, same_file: bool, bytes: Vec<u8>) {
+    let suggested = name.to_string();
+    crate::save_dialog::save(&document.to_string(), name, tr!("Aha Flipbook document"), same_file, bytes, move |saved| {
+        let outcome = match saved {
+            Saved::File(name) => Outcome::File(name),
+            Saved::Cancelled => Outcome::Cancelled,
+            Saved::Failed(e) => Outcome::Failed(e),
+            Saved::NoDialog(bytes) => match try_download(&suggested, &bytes) {
+                Ok(()) => Outcome::Downloaded(suggested),
+                Err(e) => Outcome::Failed(format!("{e:?}")), // i18n-exempt: the browser's own text
+            },
+        };
+        SAVED.with(|s| s.borrow_mut().push((ticket, outcome)));
+        repaint();
+    });
+}
+
+/// The next save that ended.
+pub fn take_saved() -> Option<(u64, Outcome)> {
+    SAVED.with(|s| {
+        let mut s = s.borrow_mut();
+        (!s.is_empty()).then(|| s.remove(0))
     })
 }
 

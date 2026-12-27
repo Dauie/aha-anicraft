@@ -27,6 +27,9 @@ mod aids_dialog;
 mod app;
 mod audio_keys;
 mod autosave;
+mod browser_save;
+#[cfg(test)]
+mod browser_save_tests;
 mod brush_panel;
 mod brushtool;
 #[cfg(not(target_arch = "wasm32"))]
@@ -124,6 +127,8 @@ mod startup;
 mod templates;
 mod test_movie;
 mod video_import;
+#[cfg(target_arch = "wasm32")]
+mod save_dialog;
 mod theme;
 mod theme_file;
 mod timeline;
