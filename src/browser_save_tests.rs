@@ -29,7 +29,7 @@ fn file(app: &App) -> Option<String> {
 }
 
 fn written(app: &mut App, ticket: u64, name: &str) {
-    settle(app, ticket, Outcome::File { name: name.into(), displaced: None });
+    settle(app, ticket, Outcome::File { name: name.into(), suggested_name: None, displaced: None });
 }
 
 #[test]
@@ -117,6 +117,22 @@ fn a_written_file_is_the_documents_file_under_the_name_the_user_chose() {
 }
 
 #[test]
+fn the_actual_file_name_is_not_the_safe_next_picker_suggestion() {
+    let mut app = changed();
+    save(&mut app, "walk.anicraft");
+    settle(&mut app, 1, Outcome::File { name: "chosen.bin".into(), suggested_name: Some("walk.anicraft".into()), displaced: None });
+    assert_eq!(file(&app).as_deref(), Some("chosen.bin"));
+    assert_eq!(app.save_suggestion(), "walk.anicraft");
+    assert!(!app.s.is_dirty());
+    draw(&mut app);
+    app.perform("file.save", json!({})).expect("Save uses the safe suggestion for the new picker");
+    settle(&mut app, 2, Outcome::Cancelled);
+    assert!(app.status.as_ref().unwrap().text.contains("walk.anicraft"));
+    assert_eq!(file(&app).as_deref(), Some("chosen.bin"));
+    assert!(app.s.is_dirty());
+}
+
+#[test]
 fn what_is_drawn_while_the_dialog_is_open_stays_unsaved() {
     let mut app = changed();
     save(&mut app, "walk.anicraft");
@@ -171,7 +187,7 @@ fn replacing_a_file_makes_its_previous_document_unsaved() {
     crate::tabs::tick(&mut app, &ctx);
     assert!(crate::tabs::session_of(&mut app, first).is_some(), "do not drop a clean tab while another save could replace its file");
     assert!(crate::tabs::asked_about(&app).is_empty(), "don't prompt until the pending replacement has an outcome");
-    settle(&mut app, 3, Outcome::File { name: "walk.anicraft".into(), displaced: Some(first) });
+    settle(&mut app, 3, Outcome::File { name: "walk.anicraft".into(), suggested_name: None, displaced: Some(first) });
     assert!(!app.s.is_dirty(), "the second document is now in the file");
     assert!(crate::tabs::session_of(&mut app, first).unwrap().is_dirty());
     crate::tabs::tick(&mut app, &ctx);

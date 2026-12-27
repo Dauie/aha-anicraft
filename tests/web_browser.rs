@@ -241,7 +241,11 @@ impl DevTools {
 
     /// Presses and lets go of a key. `text` is what it types, for keys that type.
     fn key(&mut self, key: &str, code: &str, vk: u32, ctrl: bool, text: Option<&str>) {
-        let mut down = json!({"type": if text.is_some() { "keyDown" } else { "rawKeyDown" }, "key": key, "code": code, "windowsVirtualKeyCode": vk, "nativeVirtualKeyCode": vk, "modifiers": if ctrl { 2 } else { 0 }});
+        self.key_with_modifiers(key, code, vk, if ctrl { 2 } else { 0 }, text);
+    }
+
+    fn key_with_modifiers(&mut self, key: &str, code: &str, vk: u32, modifiers: u32, text: Option<&str>) {
+        let mut down = json!({"type": if text.is_some() { "keyDown" } else { "rawKeyDown" }, "key": key, "code": code, "windowsVirtualKeyCode": vk, "nativeVirtualKeyCode": vk, "modifiers": modifiers});
         if let Some(t) = text {
             down["text"] = json!(t);
         }
@@ -411,7 +415,7 @@ fn an_artist_can_work_in_a_real_browser() {
     t.call("Page.setInterceptFileChooserDialog", json!({"enabled": true}));
     // This test exercises the download fallback, not the browser's native save picker.
     t.call("Page.addScriptToEvaluateOnNewDocument", json!({"source": r#"
-        Object.defineProperty(globalThis, 'showSaveFilePicker', { value: undefined });
+        Object.defineProperty(globalThis, 'showSaveFilePicker', { value: undefined, configurable: true });
         if (location.protocol === 'http:') {
             for (const key of ['com.ahaos.studio.flipbook.nightly/prefs', 'com.ahaos.studio.flipbook/stable/prefs']) {
                 if (localStorage.getItem(key) === null) {
@@ -501,6 +505,44 @@ fn an_artist_can_work_in_a_real_browser() {
     }
     assert_ne!(t.eval(recovery), json!(0), "the reloaded editor read autosave-every-edit from its preferences and kept a recovery copy");
     assert_eq!(t.eval("JSON.parse(localStorage.getItem((document.title.includes('Aha Flipbook Nightly') ? 'com.ahaos.studio.flipbook.nightly/prefs' : 'com.ahaos.studio.flipbook/stable/prefs'))).autosave_edits"), json!(1), "and the preference is still what was set");
+
+    // Stand-in (not the real picker): Save As cannot show the picker, so it downloads the
+    // same basename. An ordinary Save afterward must not silently write the original handle.
+    t.eval(r#"(() => {
+        const trace = globalThis.flipbookSaveTrace = { pickers: 0, writes: [] };
+        const name = 'animation.anicraft';
+        const handle = id => ({
+            id, name,
+            isSameEntry: async other => other.id === id,
+            createWritable: async () => ({ write: async () => {}, close: async () => { trace.writes.push(id); } })
+        });
+        Object.defineProperty(globalThis, 'showSaveFilePicker', { configurable: true, value: async () => {
+            switch (++trace.pickers) {
+                case 1: return handle('original');
+                case 2: throw new DOMException('picker denied', 'SecurityError');
+                default: return handle('new choice');
+            }
+        }});
+        return true;
+    })()"#);
+    let wait_for_writes = |t: &mut DevTools, count| {
+        let until = Instant::now() + Duration::from_secs(10);
+        while t.eval("flipbookSaveTrace.writes.length").as_u64().unwrap_or(0) < count {
+            assert!(Instant::now() < until, "the simulated picker did not finish writing");
+            t.pump(Duration::from_millis(150));
+        }
+    };
+    t.ctrl('s');
+    wait_for_writes(&mut t, 1);
+    assert_eq!(t.eval("flipbookSaveTrace"), json!({"pickers": 1, "writes": ["original"]}));
+    t.key("F5", "F5", 116, false, None);
+    t.key_with_modifiers("S", "KeyS", 83, 2 | 8, None); // Control+Shift+S: Save As.
+    let fallback = downloaded(&got, &mut t);
+    assert_eq!(names(&fallback), ["animation.anicraft"]);
+    assert_eq!(t.eval("flipbookSaveTrace"), json!({"pickers": 2, "writes": ["original"]}));
+    t.ctrl('s');
+    wait_for_writes(&mut t, 2);
+    assert_eq!(t.eval("flipbookSaveTrace"), json!({"pickers": 3, "writes": ["original", "new choice"]}));
 
     // Nothing went wrong on the way that the page reported.
     t.pump(Duration::from_millis(300));

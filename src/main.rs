@@ -127,8 +127,8 @@ mod startup;
 mod templates;
 mod test_movie;
 mod video_import;
-#[cfg(target_arch = "wasm32")]
-mod save_dialog;
+#[cfg(any(target_arch = "wasm32", test))]
+mod browser_write_queue;
 mod theme;
 mod theme_file;
 mod timeline;

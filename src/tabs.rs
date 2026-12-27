@@ -537,6 +537,7 @@ fn remove_parked(app: &mut App, id: u64) {
         return;
     }
     let slot = app.tabs.slots.remove(i);
+    app.saves.forget(id);
     if let Some(mut p) = slot.parked {
         p.saver.finish(&p.s, true);
     }
@@ -568,6 +569,7 @@ fn close_now(app: &mut App, id: u64) -> bool {
     }
     settle(app);
     // The last document: the window always has one.
+    app.saves.forget(id);
     app.recovery.doc.finish(&app.s, true);
     app.recovery.doc = app.recovery.for_new_document();
     app.s.replace_document(Document::default(), None);

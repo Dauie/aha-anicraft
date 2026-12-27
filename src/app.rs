@@ -1178,7 +1178,7 @@ impl App {
         Some(v)
     }
 
-    pub fn run(&mut self, id: &str, params: Value) -> Option<Value> {
+    pub fn run(&mut self, id: &str, mut params: Value) -> Option<Value> {
         if self.s.array_preview_active() && let Some(redo) = crate::array_panel::history_action(id) {
             return crate::array_panel::history_command(self, redo);
         }
@@ -1189,6 +1189,14 @@ impl App {
         // were asked for (ADR 0129).
         crate::ink::flush(self);
         let saving = (self.in_browser && matches!(id, "file.save" | "file.save_as")).then(|| self.s.save_point());
+        if self.in_browser && id == "file.save" && params.get("path").is_none_or(Value::is_null)
+            && let Some(suggestion) = self.saves.suggestion(self.s.origin)
+        {
+            if !params.is_object() {
+                params = json!({});
+            }
+            params["path"] = json!(suggestion);
+        }
         let result = self.s.execute(id, &params);
         if let Some(before) = saving {
             if result.is_ok() {
@@ -4519,6 +4527,9 @@ impl App {
     /// The name Save As offers: the document's own file, or for an unsaved import an
     /// `.anicraft` of the same name beside the Animate file (ADR 0009), else a placeholder.
     pub(crate) fn save_suggestion(&self) -> String {
+        if self.in_browser && let Some(suggestion) = self.saves.suggestion(self.s.origin) {
+            return suggestion.to_owned();
+        }
         match (&self.s.path, &self.s.imported) {
             (Some(p), _) => p.display().to_string(),
             (None, Some(import)) => import.save_as.display().to_string(),

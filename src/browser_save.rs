@@ -6,12 +6,13 @@
 use crate::app::App;
 use crate::platform;
 use anicraft_engine::{SavePoint, StateId};
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 /// How the browser's part of a save ended.
 pub enum Outcome {
     /// The file is written. If it replaced another document's file, that document is no longer saved.
-    File { name: String, displaced: Option<u64> },
+    File { name: String, suggested_name: Option<String>, displaced: Option<u64> },
     /// The browser took the file as a download with this name. It never says whether the download was finished.
     Downloaded(String),
     /// The user closed the save dialog.
@@ -34,6 +35,8 @@ struct Save {
 pub struct Saves {
     last_ticket: u64,
     open: Vec<Save>,
+    /// A basename safe to suggest when the actual file's extension did not match.
+    suggestions: HashMap<u64, String>,
 }
 
 impl Saves {
@@ -42,6 +45,13 @@ impl Saves {
         !self.open.is_empty()
     }
 
+    pub fn suggestion(&self, document: u64) -> Option<&str> {
+        self.suggestions.get(&document).map(String::as_str)
+    }
+
+    pub fn forget(&mut self, document: u64) {
+        self.suggestions.remove(&document);
+    }
 }
 
 /// Hands the document that a save command (`id`) just wrote to the browser. `before` is where its saving stood when
@@ -55,6 +65,7 @@ pub fn start(app: &mut App, id: &str, before: SavePoint, path: &Path, bytes: Vec
     app.saves.last_ticket += 1;
     let ticket = app.saves.last_ticket;
     app.saves.open.push(Save { ticket, document, state, name: name.clone() });
+    platform::set_unsaved(true);
     app.status_ok(tr!("Saving {name}…", name = name));
     platform::save_file(ticket, document, &name, same_file, bytes);
 }
@@ -71,7 +82,7 @@ pub fn settle(app: &mut App, ticket: u64, outcome: Outcome) {
     let Some(at) = app.saves.open.iter().position(|save| save.ticket == ticket) else { return };
     let save = app.saves.open.remove(at);
     match outcome {
-        Outcome::File { name, displaced } => {
+        Outcome::File { name, suggested_name, displaced } => {
             if let Some(document) = displaced
                 && let Some(s) = crate::tabs::session_of(app, document)
             {
@@ -80,6 +91,11 @@ pub fn settle(app: &mut App, ticket: u64, outcome: Outcome) {
             let path = PathBuf::from(&name);
             if let Some(s) = crate::tabs::session_of(app, save.document) {
                 s.saved_to(path.clone(), save.state);
+                if let Some(suggestion) = suggested_name {
+                    app.saves.suggestions.insert(save.document, suggestion);
+                } else {
+                    app.saves.forget(save.document);
+                }
             }
             app.s.recent.add(&path);
             if app.s.origin == save.document {
@@ -87,9 +103,9 @@ pub fn settle(app: &mut App, ticket: u64, outcome: Outcome) {
             }
             app.status_ok(tr!("Saved {path}", path = name));
         }
-        // The document has a name now, so the next Save does not ask for one. It stays unsaved: the download may be
-        // cancelled, and the page never hears of it.
+        // Keep the download name for the next gesture, without counting it as a confirmed save.
         Outcome::Downloaded(name) => {
+            app.saves.forget(save.document);
             if let Some(s) = crate::tabs::session_of(app, save.document) {
                 s.path = Some(PathBuf::from(&name));
                 s.imported = None;

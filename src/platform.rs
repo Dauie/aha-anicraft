@@ -1338,7 +1338,7 @@ pub fn deliver(files: Written) {
 /// Whether the browser has its own save dialog.
 pub fn has_save_dialog() -> bool {
     #[cfg(target_arch = "wasm32")]
-    return crate::save_dialog::available();
+    return crate::web::has_save_dialog();
     #[cfg(not(target_arch = "wasm32"))]
     false
 }

@@ -16,7 +16,7 @@
 
 use crate::browser_save::Outcome as SaveOutcome;
 use crate::platform::Picked;
-use crate::save_dialog::Saved;
+use crate::browser_write_queue::{self, Destination, DownloadBaseline, Error, Intent, Outcome as QueueOutcome, Request, SaveMode};
 use anicraft_engine::doc::Document;
 use anicraft_engine::recovery::{Entry, Outcome, RecoveryMeta, WriteStats};
 use std::cell::{Cell, RefCell};
@@ -340,19 +340,37 @@ pub fn take_dropped() -> Option<(u64, ReadFiles)> {
     })
 }
 
-/// Saves a document through the browser's save dialog, or as a download when the browser has none
-/// ([`crate::platform::save_file`]).
+/// Whether the page has its own file picker rather than a download-name prompt.
+pub fn has_save_dialog() -> bool {
+    web_sys::window().and_then(|window| js_sys::Reflect::get(&window, &"showSaveFilePicker".into()).ok())
+        .is_some_and(|value| value.is_function())
+}
+
+/// Saves a document through the browser's save dialog, or as a download when the browser has none.
 pub fn save_file(ticket: u64, document: u64, name: &str, same_file: bool, bytes: Vec<u8>) {
-    let suggested = name.to_string();
-    crate::save_dialog::save(&document.to_string(), name, tr!("Aha Flipbook document"), same_file, bytes, move |saved| {
+    let request = Request {
+        ticket,
+        intent: Intent::Save {
+            document,
+            mode: if same_file { SaveMode::Save } else { SaveMode::SaveAs },
+            // A download never confirms the version; keep tracking the last written file for displacement.
+            download_baseline: DownloadBaseline::KeepLastFile,
+        },
+        destination: Destination::Pick,
+        name: name.to_owned(),
+        kind: tr!("Aha Flipbook document").to_string(),
+        bytes,
+    };
+    browser_write_queue::submit(request, |name, bytes| try_download(name, bytes).map_err(|e| format!("{e:?}")), move |ticket, saved| {
         let outcome = match saved {
-            Saved::File { name, displaced } => SaveOutcome::File { name, displaced: displaced.and_then(|id| id.parse().ok()) },
-            Saved::Cancelled => SaveOutcome::Cancelled,
-            Saved::Failed(e) => SaveOutcome::Failed(e),
-            Saved::NoDialog(bytes) => match try_download(&suggested, &bytes) {
-                Ok(()) => SaveOutcome::Downloaded(suggested),
-                Err(e) => SaveOutcome::Failed(format!("{e:?}")), // i18n-exempt: the browser's own text
-            },
+            QueueOutcome::File { name, suggested_name, displaced } => SaveOutcome::File { name, suggested_name, displaced },
+            QueueOutcome::Cancelled => SaveOutcome::Cancelled,
+            QueueOutcome::Failed(e) => SaveOutcome::Failed(match e {
+                Error::IdentityUnknown => tr!("The browser could not verify which file was chosen.").into(),
+                Error::FileChanged => tr!("The document's file changed. Please save again.").into(),
+                Error::Browser(error) => error,
+            }),
+            QueueOutcome::Downloaded(name) => SaveOutcome::Downloaded(name),
         };
         SAVED.with(|s| s.borrow_mut().push((ticket, outcome)));
         repaint();
@@ -396,7 +414,10 @@ fn try_download(name: &str, data: &[u8]) -> Result<(), JsValue> {
     let revoke = Closure::once_into_js(move || {
         let _ = web_sys::Url::revoke_object_url(&url);
     });
-    window.set_timeout_with_callback_and_timeout_and_arguments_0(revoke.unchecked_ref(), 60_000)?;
+    if window.set_timeout_with_callback_and_timeout_and_arguments_0(revoke.unchecked_ref(), 60_000).is_err() {
+        // Cleanup failed to schedule, but the browser already took the download.
+        let _ = revoke.unchecked_into::<js_sys::Function>().call0(&JsValue::UNDEFINED);
+    }
     Ok(())
 }
 
