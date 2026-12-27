@@ -9,6 +9,7 @@ struct Window {
     ctx: egui::Context,
     app: App,
     nodes: Vec<Node>,
+    delivered_keys: Vec<Key>,
 }
 
 impl Window {
@@ -16,7 +17,7 @@ impl Window {
         let ctx = egui::Context::default();
         ctx.enable_accesskit();
         let app = App::with_context(&ctx, anicraft_engine::Session::new(demo()), Some(std::path::PathBuf::from("unused.png")));
-        let mut window = Self { ctx, app, nodes: Vec::new() };
+        let mut window = Self { ctx, app, nodes: Vec::new(), delivered_keys: Vec::new() };
         window.rest(4);
         window
     }
@@ -25,6 +26,10 @@ impl Window {
     fn frame(&mut self, events: Vec<Event>) {
         let mut raw = RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1600.0, 1400.0))), events, ..Default::default() };
         eframe::App::raw_input_hook(&mut self.app, &self.ctx, &mut raw);
+        self.delivered_keys = raw.events.iter().filter_map(|e| match e {
+            Event::Key { key, pressed: true, .. } => Some(*key),
+            _ => None,
+        }).collect();
         let mut out = self.ctx.run_ui(raw, |ui| self.app.frame(ui));
         out.textures_delta.clear();
         if let Some(update) = out.platform_output.accesskit_update {
@@ -38,9 +43,13 @@ impl Window {
         }
     }
 
-    fn click(&mut self, name: &str) {
+    fn point_in(&self, name: &str, across: f64) -> Pos2 {
         let bounds = self.nodes.iter().find(|n| n.label() == Some(name)).and_then(Node::bounds).expect("the field is drawn");
-        let at = pos2(((bounds.x0 + bounds.x1) / 2.0) as f32, ((bounds.y0 + bounds.y1) / 2.0) as f32);
+        pos2((bounds.x0 + (bounds.x1 - bounds.x0) * across) as f32, ((bounds.y0 + bounds.y1) / 2.0) as f32)
+    }
+
+    fn click(&mut self, name: &str) {
+        let at = self.point_in(name, 0.5);
         for pressed in [true, false] {
             let button = Event::PointerButton { pos: at, button: PointerButton::Primary, pressed, modifiers: Modifiers::NONE };
             self.frame(vec![Event::PointerMoved(at), button]);
@@ -92,4 +101,34 @@ fn two_sizes_typed_at_once_go_into_their_own_fields() {
     let paused = sizes(false);
     assert_eq!(paused[0], (800, 600));
     assert_eq!(sizes(true), paused, "the same sizes and the same steps of Undo");
+}
+
+fn click_batch(at: Pos2) -> Vec<Event> {
+    let button = |pressed| Event::PointerButton { pos: at, button: PointerButton::Primary, pressed, modifiers: Modifiers::NONE };
+    vec![Event::PointerMoved(at), button(true), button(false)]
+}
+
+#[test]
+fn tab_and_return_after_focusing_a_stage_field_need_no_idle_frame() {
+    for action in [Key::Tab, Key::Enter] {
+        let mut window = Window::open();
+        let before = window.stage();
+        window.frame(click_batch(window.point_in("Stage width", 0.5)));
+        // Neither click nor focus is injected into memory, and no idle frame helps the key along.
+        window.frame(key(action));
+        assert_eq!(window.delivered_keys, [action], "standalone {action:?} reaches the real stage controls immediately");
+        assert_eq!(window.stage(), before, "moving or committing focus must not edit the dimensions");
+    }
+}
+
+#[test]
+fn end_after_click_reaches_the_stage_editor_in_the_same_native_batch() {
+    let mut window = Window::open();
+    let at = window.point_in("Stage width", 0.15);
+    window.click("Stage width");
+    let field = window.ctx.memory(|m| m.focused()).expect("the width has text focus");
+    window.frame([click_batch(at), key(Key::End)].concat());
+    assert_eq!(window.delivered_keys, [Key::End], "a click and End belong to one caret action");
+    let cursor = egui::text_edit::TextEditState::load(&window.ctx, field).and_then(|state| state.cursor.char_range()).expect("width caret");
+    assert_eq!(cursor.primary.index, window.stage().0.to_string().len(), "End goes to the end of the width, not the clicked character");
 }
