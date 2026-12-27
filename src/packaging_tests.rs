@@ -20,10 +20,10 @@ fn read(rel: &str) -> String {
 #[test]
 fn project_files_keeps_the_build_directory_out_of_the_browser() {
     let app = read("src/app.rs");
-    let (_, native) = app.split_once("#[cfg(not(target_arch = \"wasm32\"))]\n    fn files_window(").expect("desktop Project Files must be excluded from Wasm");
-    let (_, browser) = native.split_once("#[cfg(target_arch = \"wasm32\")]\n    fn files_window(").expect("the browser must still offer Project Files");
-    let (body, _) = browser.split_once("\n    }\n").expect("browser Project Files method ends here");
-    assert!(!body.contains("CARGO_MANIFEST_DIR"), "browser Project Files must not embed the build directory");
+    let (_, window) = app.split_once("    fn files_window(").expect("the Project Files window stays available");
+    let (body, _) = window.split_once("\n    }\n").expect("Project Files method ends here");
+    assert!(body.contains("#[cfg(not(target_arch = \"wasm32\"))]\n        let root = PathBuf::from(env!(\"CARGO_MANIFEST_DIR\"));"), "only desktop Project Files may embed the build directory");
+    assert!(body.contains("#[cfg(target_arch = \"wasm32\")]\n        let root = PathBuf::from(\"aha-flipbook\");"), "browser Project Files uses a neutral root");
 }
 
 /// The value of `<key>name</key>` followed by `<string>value</string>` in a plist.
