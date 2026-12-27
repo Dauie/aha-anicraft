@@ -99,10 +99,19 @@ pub fn save(document: &str, name: &str, kind: &str, same_file: bool, bytes: Vec<
 }
 
 impl File {
-    fn can_reuse(&self, document: &str, name: &str) -> bool {
+    fn owns(&self, document: &str, name: &str) -> bool {
         self.owner.as_ref().is_some_and(|owner| owner.document == document && owner.reusable_name.as_deref() == Some(name))
-            && self.writes.iter().all(|write| write.document == document)
     }
+
+    fn can_reuse(&self, document: &str, name: &str) -> bool {
+        self.owns(document, name) && self.writes.iter().all(|write| write.document == document)
+    }
+}
+
+enum Finish {
+    Written(Option<String>),
+    Failed,
+    Skipped,
 }
 
 fn enqueue(document: String, name: String, chosen: String, handle: JsValue, reuse: bool, compared: &[(JsValue, Option<bool>)], bytes: Vec<u8>, done: impl FnOnce(Saved) + 'static) {
@@ -137,13 +146,25 @@ fn enqueue(document: String, name: String, chosen: String, handle: JsValue, reus
         let writer = document.clone();
         let finished = future_to_promise(async move {
             let _ = JsFuture::from(Promise::all(&prior)).await;
-            let result = write_file(&handle, &bytes).await;
-            let reusable = extension(&chosen) == extension(&name);
-            let displaced = finish(&key, document, reusable.then(|| chosen.clone()), result.is_ok());
-            done(match result {
-                Ok(()) => Saved::File { name: if reusable { chosen } else { name }, displaced },
-                Err(error) => Saved::Failed(reason(&error)),
-            });
+            // A queued Save As may have moved this document since the ordinary Save was registered.
+            // The old file is the copy the user wanted to preserve: never silently write over it.
+            let result = if reuse && !FILES.with_borrow(|files| files.iter().any(|file| file.handle == key && file.owns(&document, &name))) {
+                finish(&key, document, Finish::Skipped);
+                Saved::Failed(tr!("The document's file changed. Please save again.").into())
+            } else {
+                match write_file(&handle, &bytes).await {
+                    Ok(()) => {
+                        let reusable = extension(&chosen) == extension(&name);
+                        let displaced = finish(&key, document, Finish::Written(reusable.then(|| chosen.clone())));
+                        Saved::File { name: if reusable { chosen } else { name }, displaced }
+                    }
+                    Err(error) => {
+                        finish(&key, document, Finish::Failed);
+                        Saved::Failed(reason(&error))
+                    }
+                }
+            };
+            done(result);
             Ok(JsValue::UNDEFINED)
         });
         files[at].writes.push(Write { document: writer, finished });
@@ -154,19 +175,20 @@ fn enqueue(document: String, name: String, chosen: String, handle: JsValue, reus
     }
 }
 
-fn finish(handle: &JsValue, document: String, reusable_name: Option<String>, success: bool) -> Option<String> {
+fn finish(handle: &JsValue, document: String, result: Finish) -> Option<String> {
     FILES.with_borrow_mut(|files| {
         let at = files.iter().position(|file| &file.handle == handle).expect("the pending write keeps its file tracked");
         files[at].writes.remove(0);
-        if !success {
-            if let Some(owner) = &mut files[at].owner
+        let Finish::Written(reusable_name) = result else {
+            if matches!(result, Finish::Failed)
+                && let Some(owner) = &mut files[at].owner
                 && owner.document == document
             {
                 // A move, deletion or refusal makes the next Save ask for the file again.
                 owner.reusable_name = None;
             }
             return None;
-        }
+        };
         for (i, file) in files.iter_mut().enumerate() {
             if i != at && file.owner.as_ref().is_some_and(|owner| owner.document == document) {
                 file.owner = None;

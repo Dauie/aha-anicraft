@@ -410,7 +410,16 @@ fn an_artist_can_work_in_a_real_browser() {
     }
     t.call("Page.setInterceptFileChooserDialog", json!({"enabled": true}));
     // This test exercises the download fallback, not the browser's native save picker.
-    t.call("Page.addScriptToEvaluateOnNewDocument", json!({"source": "Object.defineProperty(globalThis, 'showSaveFilePicker', { value: undefined });"}));
+    t.call("Page.addScriptToEvaluateOnNewDocument", json!({"source": r#"
+        Object.defineProperty(globalThis, 'showSaveFilePicker', { value: undefined });
+        if (location.protocol === 'http:') {
+            for (const key of ['com.ahaos.studio.flipbook.nightly/prefs', 'com.ahaos.studio.flipbook/stable/prefs']) {
+                if (localStorage.getItem(key) === null) {
+                    localStorage.setItem(key, JSON.stringify({ recent: [{ path: 'another.anicraft', pinned: true }] }));
+                }
+            }
+        }
+    "#}));
     t.call("Emulation.setDeviceMetricsOverride", json!({"width": 1400, "height": 900, "deviceScaleFactor": 1, "mobile": false}));
     t.call("Page.navigate", json!({"url": site}));
     started(&mut t);
@@ -424,8 +433,10 @@ fn an_artist_can_work_in_a_real_browser() {
     let sample: Value = serde_json::from_slice(saved).expect("the saved document is the .anicraft JSON");
 
     // A download does not give the editor a file it can reopen or add to Recents.
-    let recent = t.eval("JSON.parse(localStorage.getItem((document.title.includes('Aha Flipbook Nightly') ? 'com.ahaos.studio.flipbook.nightly/prefs' : 'com.ahaos.studio.flipbook/stable/prefs')) || '{}').recent?.entries ?? []");
-    assert!(recent.as_array().is_some_and(|entries| entries.iter().all(|entry| entry["path"].as_str() != Some(name.as_str()))), "an unconfirmed download isn't listed as recent: {recent}");
+    let recent = t.eval("JSON.parse(localStorage.getItem((document.title.includes('Aha Flipbook Nightly') ? 'com.ahaos.studio.flipbook.nightly/prefs' : 'com.ahaos.studio.flipbook/stable/prefs')) || '{}').recent ?? []");
+    let entries = recent.as_array().expect("recent files are stored as an array");
+    assert!(entries.iter().any(|entry| entry["path"] == "another.anicraft"), "the unrelated pinned file stays listed: {recent}");
+    assert!(entries.iter().all(|entry| entry["path"].as_str() != Some(name.as_str())), "an unconfirmed download isn't listed as recent: {recent}");
 
     // Open (#55): another document that happens to have the open one's name, as a backup in
     // another folder does. It opens; saving it downloads it, not the first one again.
