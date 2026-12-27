@@ -4,7 +4,7 @@
 
 Choose **Open Aha Flipbook** in Aha Store. The editor opens in a new tab. You can start a new document or press **Escape** to explore the sample animation. Press **F5** to insert a frame and **Ctrl+Z** to undo the change.
 
-Use **File › Save** to download a document. Browser recovery space is limited and clearing site data removes recovery copies and preferences. Save before reloading. Updates come through Aha Store, not through an installer in the editor.
+Use **File › Save** to save a document through your browser. Browser recovery space is limited and clearing site data removes recovery copies and preferences. Save before reloading. Updates come through Aha Store, not through an installer in the editor.
 
 ### Running the AppImage
 
@@ -104,17 +104,19 @@ the timeline header. Motion tweens, shape tweens and easing curves are in
 
 ## Save your work
 
-Choose **File › Save** (**Ctrl+S**). Enter a name and confirm the download. Your browser decides where the `.anicraft` document goes. It contains the images and sounds you imported. Choose **File › Save As…** (**Ctrl+Shift+S**) for a different name. Saving again downloads a file; it does not edit the original file on your computer in place.
+Choose **File › Save** (**Ctrl+S**). The `.anicraft` document includes the images and sounds you imported. If your browser shows a save picker, choose the file to write. **Save** then writes to that same file in place. Use **File › Save As…** (**Ctrl+Shift+S**) to write to a different file and keep the earlier one.
 
-Use **File › Open** to reopen a downloaded document. You can have several documents open in [document tabs](workspace.md#document-tabs). Save changes to each one before closing the browser tab.
+If your browser cannot show a save picker, the document downloads instead. Check that the download finished: the editor can't tell, so it may still warn about unsaved work when you close.
+
+Use **File › Open** to reopen a saved document. You can have several documents open in [document tabs](workspace.md#document-tabs). Save changes to each one before closing the browser tab.
 
 ## Autosave and crash recovery
 
-By default, Aha Flipbook tries to save a recovery copy in this browser’s site storage every minute or after 25 changes, whichever comes first. The status bar shows the last successful copy. Saving the document clears its recovery copy. Storage can fill up, and clearing site data removes recovery copies. Always download your own file.
+By default, Aha Flipbook tries to save a recovery copy in this browser’s site storage every minute or after 25 changes, whichever comes first. The status bar shows the last successful copy. A confirmed save clears the document's recovery copy. Storage can fill up, and clearing site data removes recovery copies. Always keep your own file.
 
 If the editor finds a copy after an interruption, **Recover unsaved work** offers three choices:
 
-* **Restore** opens the copy as unsaved work. Save it to download a file.
+* **Restore** opens the copy as unsaved work. Save it to keep your own file.
 * **Discard…** deletes the copy after confirmation.
 * **Later** keeps it for **File › Recover Autosaved Documents…**.
 

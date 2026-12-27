@@ -8,7 +8,7 @@ use std::path::Path;
 
 use js_sys::{Array, Function, Object, Promise, Reflect, Uint8Array};
 use wasm_bindgen::{JsCast, JsValue};
-use wasm_bindgen_futures::{JsFuture, future_to_promise, spawn_local};
+use wasm_bindgen_futures::{JsFuture, future_to_promise};
 
 /// How a save ended.
 pub enum Saved {
@@ -42,6 +42,9 @@ struct File {
 
 thread_local! {
     static FILES: RefCell<Vec<File>> = const { RefCell::new(Vec::new()) };
+    // Reserve a save's place before an asynchronous picker or identity check can reorder it.
+    // This only queues registration; writes to unrelated files can still run independently.
+    static REGISTERED: RefCell<Promise> = RefCell::new(Promise::resolve(&JsValue::UNDEFINED));
 }
 
 /// Whether this browser has a save dialog.
@@ -64,31 +67,35 @@ pub fn save(document: &str, name: &str, kind: &str, same_file: bool, bytes: Vec<
         }
     } else { None };
     let (document, name) = (document.to_owned(), name.to_owned());
-    spawn_local(async move {
+    let before = REGISTERED.with_borrow(Promise::clone);
+    // Attach to the picker now, including its rejection handler; order only the registration.
+    let dialog = dialog.map(JsFuture::from);
+    let registered = future_to_promise(async move {
+        let _ = JsFuture::from(before).await;
         let reuse = dialog.is_none();
         let handle = match dialog {
-            Some(chosen) => match JsFuture::from(chosen).await {
+            Some(chosen) => match chosen.await {
                 Ok(handle) => handle,
-                Err(error) if text(&error, "name").as_deref() == Some("AbortError") => return done(Saved::Cancelled),
-                // The page may not show the dialog, in a frame for example.
-                Err(_) => return done(Saved::NoDialog(bytes)),
+                Err(error) => {
+                    // A frame, for example, may not be allowed to show the dialog.
+                    done(if text(&error, "name").as_deref() == Some("AbortError") { Saved::Cancelled } else { Saved::NoDialog(bytes) });
+                    return Ok(JsValue::UNDEFINED);
+                }
             },
             None => kept.expect("a save without a picker has its handle"),
         };
         let chosen = text(&handle, "name").unwrap_or_else(|| name.clone());
+        let others = FILES.with_borrow(|files| files.iter().filter(|file| file.handle != handle)
+            .filter(|file| file.owner.is_some() || !file.writes.is_empty()).map(|file| file.handle.clone()).collect::<Vec<_>>());
         let mut compared = Vec::new();
-        loop {
-            let other = FILES.with_borrow(|files| files.iter()
-                .find(|file| file.handle != handle && !compared.iter().any(|(key, _)| *key == file.handle))
-                .map(|file| file.handle.clone()));
-            let Some(other) = other else { break };
+        for other in others {
             let same = call(&other, "isSameEntry", Some(&handle)).await.ok().and_then(|answer| answer.as_bool());
             compared.push((other, same));
         }
-        // There is no await between finishing the comparisons and registering the write. If a picker
-        // resolved while comparing, its new file was compared too before we got here.
         enqueue(document, name, chosen, handle, reuse, &compared, bytes, done);
+        Ok(JsValue::UNDEFINED)
     });
+    REGISTERED.with_borrow_mut(|last| *last = registered);
 }
 
 impl File {

@@ -17,7 +17,7 @@ The web editor draws the stage on the CPU and displays the editor through WebGL.
 
 ## The graphics card stopped in the middle of my work
 
-If the editor still responds, save your work and check the download before reloading. A graphics failure does not guarantee a recovery copy. If the tab stopped responding, see [Aha Flipbook closed unexpectedly](#aha-flipbook-closed-unexpectedly).
+If the editor still responds, save your work and check the saved file before reloading. A graphics failure does not guarantee a recovery copy. If the tab stopped responding, see [Aha Flipbook closed unexpectedly](#aha-flipbook-closed-unexpectedly).
 
 ## Fonts look different or are missing
 
@@ -48,9 +48,9 @@ The web editor cannot import video. Import frames as images and the soundtrack a
 
 ## Aha Flipbook closed unexpectedly
 
-If a recovery copy was saved in this browser, reopen Aha Flipbook on the same site and check **Recover unsaved work**. Choose **Restore** to open the copy as unsaved work, then **Save** to download it. **Later** leaves the copy available from **File › Recover Autosaved Documents…**. **Discard…** deletes it after confirmation.
+If a recovery copy was saved in this browser, reopen Aha Flipbook on the same site and check **Recover unsaved work**. Choose **Restore** to open the copy as unsaved work, then **Save** to keep it in a file. **Later** leaves the copy available from **File › Recover Autosaved Documents…**. **Discard…** deletes it after confirmation.
 
-If storage was full or site data was cleared, recovery may not be possible. A recovery copy is not a substitute for a downloaded document.
+If storage was full or site data was cleared, recovery may not be possible. A recovery copy is not a substitute for a saved document.
 
 ## Where settings live
 
@@ -71,14 +71,15 @@ The web version is the same program running in a browser, with some limits:
 | Not in the web version yet | What to do |
 |---|---|
 | Video export | Export a GIF, animated PNG or WebP, a PNG sequence or an HTML page. |
-| Installing plug-ins and saving your own templates | Use a built-in template, or open a saved document and download it under a new name. |
+| Installing plug-ins and saving your own templates | Use a built-in template, or open a saved document and use **Save As…** to make a copy. |
 | Fonts on your computer | Text uses the built-in faces. |
 | XFL folders | Open the `.fla` instead. |
 | Large autosaves | The browser keeps only a few MB per site: save often. |
 | The stage on the graphics card, and parallel rendering | Large scenes and exports are slower. |
 
-Saving and exporting download the file, usually to your Downloads folder. A PNG or SVG
-sequence of several frames downloads as one ZIP. The shortcuts are the desktop ones (F5 inserts a frame; to
+**Save** writes in place after you choose a file in a supported browser. Without a save picker,
+Save downloads instead. See [Save your work](getting-started.md#save-your-work).
+Exports download the result; a PNG or SVG sequence of several frames downloads as one ZIP. The shortcuts are the desktop ones (F5 inserts a frame; to
 reload the page use the browser's button), except Ctrl+N and Ctrl+W, which every browser keeps
 for itself: use File › New and File › Close.
 

@@ -108,7 +108,7 @@ then runs that script and attaches the zip); that is a workflow change of its ow
 **In a real browser** ([ADR 0137](adr/0137-the-web-editor-is-checked-in-a-real-browser.md)):
 `scripts/web-check.sh` (`.ps1` on Windows) builds `web/` and runs `tests/web_browser.rs`, which
 serves the folder on this computer and drives headless Chrome, Chromium or Edge as an artist
-would, by keyboard: the editor starts; Save downloads the document; a file with the open
+would, by keyboard: the editor starts; Save downloads the document with the picker disabled; a file with the open
 document's name opens through the browser's picker; Import to Stage (Ctrl+R) brings a picture
 in; F5 inserts a frame and the page is not reloaded; a PNG sequence from the command palette
 arrives as one ZIP; after a reload (which asks first, with unsaved work) the preferences are

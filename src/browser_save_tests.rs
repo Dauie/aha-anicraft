@@ -37,7 +37,7 @@ fn saving_the_document_does_not_send_a_stale_swatch_export() {
     let mut app = changed();
     app.run("swatch.export", json!({"path": "z.json"})).expect("the swatches are exported");
     save(&mut app, "nested/../animation.anicraft");
-    assert!(app.saves.waiting(app.s.origin));
+    assert!(app.saves.pending());
     assert!(app.s.is_dirty(), "writing to memory alone isn't a save");
     settle(&mut app, 1, Outcome::Cancelled);
     let status = &app.status.as_ref().expect("a cancelled save reports its name").text;
@@ -165,12 +165,16 @@ fn replacing_a_file_makes_its_previous_document_unsaved() {
     settle(&mut app, 2, Outcome::Failed("disk full".into()));
     assert!(!crate::tabs::session_of(&mut app, first).unwrap().is_dirty(), "failed replacement changes nothing");
     save(&mut app, "walk.anicraft");
+    let info = crate::tabs::infos(&app).into_iter().find(|tab| !tab.active).unwrap();
+    let ctx = egui::Context::default();
+    crate::tabs::close(&mut app, vec![info.id]);
+    crate::tabs::tick(&mut app, &ctx);
+    assert!(crate::tabs::session_of(&mut app, first).is_some(), "do not drop a clean tab while another save could replace its file");
+    assert!(crate::tabs::asked_about(&app).is_empty(), "don't prompt until the pending replacement has an outcome");
     settle(&mut app, 3, Outcome::File { name: "walk.anicraft".into(), displaced: Some(first) });
     assert!(!app.s.is_dirty(), "the second document is now in the file");
     assert!(crate::tabs::session_of(&mut app, first).unwrap().is_dirty());
-    let info = crate::tabs::infos(&app).into_iter().find(|tab| !tab.active).unwrap();
-    crate::tabs::close(&mut app, vec![info.id]);
-    crate::tabs::tick(&mut app, &egui::Context::default());
+    crate::tabs::tick(&mut app, &ctx);
     assert_eq!(app.s.origin, first, "its tab was shown, not closed");
     assert_eq!(crate::tabs::asked_about(&app), ["walk.anicraft"]);
 }

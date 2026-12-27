@@ -351,7 +351,11 @@ fn downloaded(dir: &Path, t: &mut DevTools) -> Vec<(String, Vec<u8>)> {
         t.pump(Duration::from_millis(100));
     }
     assert!(begun.iter().all(|(guid, _)| done.contains(guid)), "a download did not finish: {begun:?}");
-    begun.into_iter().map(|(_, name)| (name.clone(), std::fs::read(dir.join(&name)).unwrap_or_else(|e| panic!("the download {name}: {e}")))).collect()
+    begun.into_iter().map(|(guid, name)| {
+        // CDP saves by GUID, so repeated suggested filenames don't read the previous file.
+        let bytes = std::fs::read(dir.join(guid)).unwrap_or_else(|e| panic!("the download {name}: {e}"));
+        (name, bytes)
+    }).collect()
 }
 
 /// Waits until the editor runs on the page (its loading text is gone), and gives it the keyboard.
@@ -398,18 +402,20 @@ fn an_artist_can_work_in_a_real_browser() {
     let (_browser, ws) = launch(&dir);
     let mut t = DevTools::connect(&ws);
     let target = t.call("Target.createTarget", json!({"url": "about:blank"}))["targetId"].clone();
-    t.call("Browser.setDownloadBehavior", json!({"behavior": "allow", "downloadPath": got.display().to_string(), "eventsEnabled": true}));
+    t.call("Browser.setDownloadBehavior", json!({"behavior": "allowAndName", "downloadPath": got.display().to_string(), "eventsEnabled": true}));
     let session = t.call("Target.attachToTarget", json!({"targetId": target, "flatten": true}))["sessionId"].as_str().expect("a session").to_string();
     t.session = Some(session);
     for domain in ["Page.enable", "Runtime.enable", "DOM.enable"] {
         t.call(domain, json!({}));
     }
     t.call("Page.setInterceptFileChooserDialog", json!({"enabled": true}));
+    // This test exercises the download fallback, not the browser's native save picker.
+    t.call("Page.addScriptToEvaluateOnNewDocument", json!({"source": "Object.defineProperty(globalThis, 'showSaveFilePicker', { value: undefined });"}));
     t.call("Emulation.setDeviceMetricsOverride", json!({"width": 1400, "height": 900, "deviceScaleFactor": 1, "mobile": false}));
     t.call("Page.navigate", json!({"url": site}));
     started(&mut t);
 
-    // Save: the name is asked once, then the document arrives in the downloads (#55).
+    // Without a save picker, the name is asked once, then the document arrives in the downloads (#55).
     t.ctrl('s');
     t.enter();
     let first = downloaded(&got, &mut t);
@@ -417,9 +423,9 @@ fn an_artist_can_work_in_a_real_browser() {
     let (name, saved) = &first[0];
     let sample: Value = serde_json::from_slice(saved).expect("the saved document is the .anicraft JSON");
 
-    // Preferences are kept in the site's storage (#56): the saved file is now a recent one.
-    let prefs = t.eval("localStorage.getItem((document.title.includes('Aha Flipbook Nightly') ? 'com.ahaos.studio.flipbook.nightly/prefs' : 'com.ahaos.studio.flipbook/stable/prefs'))");
-    assert!(prefs.as_str().is_some_and(|p| p.contains(name.as_str())), "the preferences in the site's storage list the saved file as recent: {prefs}");
+    // A download does not give the editor a file it can reopen or add to Recents.
+    let recent = t.eval("JSON.parse(localStorage.getItem((document.title.includes('Aha Flipbook Nightly') ? 'com.ahaos.studio.flipbook.nightly/prefs' : 'com.ahaos.studio.flipbook/stable/prefs')) || '{}').recent?.entries ?? []");
+    assert!(recent.as_array().is_some_and(|entries| entries.iter().all(|entry| entry["path"].as_str() != Some(name.as_str()))), "an unconfirmed download isn't listed as recent: {recent}");
 
     // Open (#55): another document that happens to have the open one's name, as a backup in
     // another folder does. It opens; saving it downloads it, not the first one again.
@@ -445,8 +451,7 @@ fn an_artist_can_work_in_a_real_browser() {
     assert_eq!(third.len(), 1, "saving after the import: {:?}", names(&third));
     assert!(third[0].1.len() > second[0].1.len(), "the imported picture is in the saved document");
 
-    // F5 inserts a frame, as in the desktop app; it must not reload the page (the document is
-    // saved, so nothing would even ask).
+    // F5 inserts a frame, as in the desktop app; it must not reload the page.
     t.key("F5", "F5", 116, false, None);
     t.pump(Duration::from_millis(1500));
     assert_eq!(t.eval("window.anicraftCheck === true"), json!(true), "F5 and Ctrl+R are the editor's keys: the page was not reloaded");
@@ -466,7 +471,7 @@ fn an_artist_can_work_in_a_real_browser() {
 
     // Preferences are read back when the page loads (#56): with autosave set to every edit,
     // one edit after a reload leaves a recovery copy in the site's storage at once.
-    t.eval("(() => { const p = JSON.parse(localStorage.getItem((document.title.includes('Aha Flipbook Nightly') ? 'com.ahaos.studio.flipbook.nightly/prefs' : 'com.ahaos.studio.flipbook/stable/prefs'))); p.autosave_edits = 1; localStorage.setItem((document.title.includes('Aha Flipbook Nightly') ? 'com.ahaos.studio.flipbook.nightly/prefs' : 'com.ahaos.studio.flipbook/stable/prefs'), JSON.stringify(p)); return true; })()");
+    t.eval("(() => { const p = JSON.parse(localStorage.getItem((document.title.includes('Aha Flipbook Nightly') ? 'com.ahaos.studio.flipbook.nightly/prefs' : 'com.ahaos.studio.flipbook/stable/prefs')) || '{}'); p.autosave_edits = 1; localStorage.setItem((document.title.includes('Aha Flipbook Nightly') ? 'com.ahaos.studio.flipbook.nightly/prefs' : 'com.ahaos.studio.flipbook/stable/prefs'), JSON.stringify(p)); return true; })()");
     t.call("Page.reload", json!({}));
     // Unsaved work (the inserted frame) asks before leaving: the browser's own question.
     assert!(t.event("Page.javascriptDialogOpening", Duration::from_secs(10)).is_some(), "leaving with unsaved work asks first");

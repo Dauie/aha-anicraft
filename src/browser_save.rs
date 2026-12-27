@@ -42,10 +42,6 @@ impl Saves {
         !self.open.is_empty()
     }
 
-    /// Whether a save of `document` is on its way.
-    pub fn waiting(&self, document: u64) -> bool {
-        self.open.iter().any(|save| save.document == document)
-    }
 }
 
 /// Hands the document that a save command (`id`) just wrote to the browser. `before` is where its saving stood when

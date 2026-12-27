@@ -622,10 +622,7 @@ pub fn quit(app: &mut App) {
 /// The names of the documents the close question is about.
 pub fn asked_about(app: &App) -> Vec<String> {
     let Some(flow) = &app.tabs.closing else { return Vec::new() };
-    if flow.quit && app.saves.pending()
-        || flow.ids.first().and_then(|&id| app.tabs.index_of(id)).and_then(|i| session(app, i))
-            .is_some_and(|s| app.saves.waiting(s.origin))
-    {
+    if app.saves.pending() {
         return Vec::new();
     }
     let all = infos(app);
@@ -688,7 +685,9 @@ pub fn tick(app: &mut App, ctx: &egui::Context) {
         crate::ink::flush(app);
     }
     loop {
-        if flow.quit && app.saves.pending() {
+        // A pending save can replace another tab's file. Hold even a clean tab until the result
+        // has been applied, then decide whether the document that would close is still saved.
+        if app.saves.pending() {
             break;
         }
         if flow.quit && (!flow.saving || flow.ids.is_empty()) {
@@ -711,12 +710,7 @@ pub fn tick(app: &mut App, ctx: &egui::Context) {
             flow.ids.remove(0);
             continue;
         };
-        let Some(s) = session(app, i) else { return };
-        // Undo can reach the old saved state before a write replaces it. Wait before treating it as clean.
-        if app.saves.waiting(s.origin) {
-            break;
-        }
-        if !s.is_dirty() {
+        if !session(app, i).is_some_and(Session::is_dirty) {
             // Saved, or never changed. A quit leaves the tab: the window is about to go.
             if !flow.quit && !close_now(app, id) {
                 return;
