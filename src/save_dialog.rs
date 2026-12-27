@@ -110,7 +110,7 @@ async fn take_over(document: &str, handle: &JsValue) -> Promise {
 fn write(document: &str, bytes: Vec<u8>, done: impl FnOnce(Saved) + 'static) {
     let document = document.to_owned();
     KEPT.with_borrow_mut(|files| {
-        let Some(kept) = files.get_mut(&document) else { return done(Saved::Failed("no file was chosen".into())) };
+        let Some(kept) = files.get_mut(&document) else { return done(Saved::Failed(tr!("no file was chosen").into())) };
         let (handle, name, before) = (kept.handle.clone(), kept.name.clone(), kept.last.clone());
         kept.last = future_to_promise(async move {
             // It ends well whatever became of the write itself.
