@@ -61,9 +61,8 @@ pub fn save(document: &str, name: &str, kind: &str, same_file: bool, bytes: Vec<
         match JsFuture::from(chosen).await {
             Ok(handle) => {
                 let chosen = text(&handle, "name").unwrap_or_else(|| name.clone());
-                KEPT.with_borrow_mut(|files| {
-                    files.insert(document.clone(), Kept { handle, name: chosen.clone(), last: Promise::resolve(&JsValue::UNDEFINED) })
-                });
+                let last = take_over(&document, &handle).await;
+                KEPT.with_borrow_mut(|files| files.insert(document.clone(), Kept { handle, name: chosen.clone(), last }));
                 if extension(&chosen) == extension(&name) {
                     write(&document, bytes, done);
                 } else {
@@ -78,6 +77,33 @@ pub fn save(document: &str, name: &str, kind: &str, same_file: bool, bytes: Vec<
             Err(_) => done(Saved::NoDialog(bytes)),
         }
     });
+}
+
+/// Takes the file `handle` from every other document that has it: the user chose to replace it, so their next Save must
+/// ask again and not write over it. Answers a promise that ends with the writes already on their way to it.
+async fn take_over(document: &str, handle: &JsValue) -> Promise {
+    let (mut compared, writes) = (Vec::new(), Array::new());
+    loop {
+        let other = KEPT.with_borrow(|files| {
+            let mut others = files.iter().filter(|(key, _)| key.as_str() != document);
+            others.find(|(_, kept)| !compared.contains(&kept.handle)).map(|(key, kept)| (key.clone(), kept.handle.clone()))
+        });
+        let Some((key, other)) = other else { break };
+        // A file that can't be compared counts as the same: asking once too often loses nothing.
+        let same = call(&other, "isSameEntry", Some(handle)).await.ok().and_then(|answer| answer.as_bool()).unwrap_or(true);
+        KEPT.with_borrow_mut(|files| {
+            if same && files.get(&key).is_some_and(|kept| kept.handle == other)
+                && let Some(kept) = files.remove(&key)
+            {
+                writes.push(&kept.last);
+            }
+        });
+        compared.push(other);
+    }
+    if let Some(own) = KEPT.with_borrow(|files| files.get(document).map(|kept| kept.last.clone())) {
+        writes.push(&own);
+    }
+    Promise::all(&writes)
 }
 
 /// Writes `bytes` into the file kept for `document`, after the writes already on their way.
