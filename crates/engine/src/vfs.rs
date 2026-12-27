@@ -201,6 +201,12 @@ pub fn take_written() -> Vec<(PathBuf, Vec<u8>)> {
     mem(MemFs::take_written).unwrap_or_default()
 }
 
+/// Empties the store, returning only the bytes written to this path (using the store's path rules).
+pub fn take_written_at(path: &Path) -> Option<Vec<u8>> {
+    let path = key(path).ok();
+    take_written().into_iter().find_map(|(p, bytes)| (Some(&p) == path.as_ref()).then_some(bytes))
+}
+
 pub fn read(path: &Path) -> io::Result<Vec<u8>> {
     check(path, Access::Read)?;
     mem(|m| m.read(path)).unwrap_or_else(|| std::fs::read(path))

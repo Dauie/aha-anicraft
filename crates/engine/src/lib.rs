@@ -99,7 +99,7 @@ use anicraft_geom::{Affine, Rect, Vec2};
 use serde_json::{Value, json};
 use history::History;
 use std::cell::RefCell;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 pub use anicraft_doc as doc;
@@ -418,6 +418,22 @@ impl ToolStyle {
 /// A display list and the `(state, scene, frame, open symbol)` it was evaluated for.
 type CachedList = (StateId, usize, u32, Option<(editing::Opened, Option<(LayerId, ElementId)>, usize)>, Arc<DisplayList>);
 
+/// Where a document's saving stands ([`Session::save_point`]).
+#[derive(Clone, Debug)]
+pub struct SavePoint {
+    path: Option<PathBuf>,
+    imported: Option<cmds_file::Import>,
+    saved_state: Option<StateId>,
+    recent: cmds_recent::RecentFiles,
+}
+
+impl SavePoint {
+    /// The document's file then, if it had one.
+    pub fn path(&self) -> Option<&Path> {
+        self.path.as_deref()
+    }
+}
+
 pub struct Session {
     /// The document: a persistent tree, so cloning it (undo, render thread) is cheap.
     pub doc: Document,
@@ -685,6 +701,26 @@ impl Session {
     /// Marks the current state as saved.
     pub fn mark_saved(&mut self) {
         self.saved_state = Some(self.state);
+    }
+
+    /// Where the document's saving stands now, to go back to when a save comes to nothing.
+    pub fn save_point(&self) -> SavePoint {
+        SavePoint { path: self.path.clone(), imported: self.imported.clone(), saved_state: self.saved_state, recent: self.recent.clone() }
+    }
+
+    /// Goes back to where the document's saving stood. The artwork stays as it is.
+    pub fn return_to(&mut self, point: SavePoint) {
+        self.path = point.path;
+        self.imported = point.imported;
+        self.saved_state = point.saved_state;
+        self.recent = point.recent;
+    }
+
+    /// The document as it was at `state` is in the file `path` now. What changed since is still unsaved.
+    pub fn saved_to(&mut self, path: PathBuf, state: StateId) {
+        self.path = Some(path);
+        self.imported = None;
+        self.saved_state = Some(state);
     }
 
     /// Marks the document as not saved anywhere yet (a restored autosave), so the close guard

@@ -14,7 +14,9 @@
 //! Nothing here can panic on what the browser returns: every call that can fail is checked
 //! and a failure degrades (no storage: autosave is off and says so; no picker: nothing opens).
 
+use crate::browser_save::Outcome as SaveOutcome;
 use crate::platform::Picked;
+use crate::browser_write_queue::{self, Destination, DownloadBaseline, Error, Intent, Outcome as QueueOutcome, Request, SaveMode};
 use anicraft_engine::doc::Document;
 use anicraft_engine::recovery::{Entry, Outcome, RecoveryMeta, WriteStats};
 use std::cell::{Cell, RefCell};
@@ -55,6 +57,8 @@ thread_local! {
     /// The editor's context, to wake it when something arrives.
     static CTX: RefCell<Option<egui::Context>> = const { RefCell::new(None) };
     static UNSAVED: Cell<bool> = const { Cell::new(false) };
+    /// The saves that ended, with their tickets, until the editor takes them.
+    static SAVED: RefCell<Vec<(u64, SaveOutcome)>> = const { RefCell::new(Vec::new()) };
     /// Sessions whose tab is still open (they hold their lock); `None` until the browser said.
     static LIVE: RefCell<Option<Vec<String>>> = const { RefCell::new(None) };
     /// Where the pointer is over the canvas while files are dragged (CSS pixels from its
@@ -336,6 +340,51 @@ pub fn take_dropped() -> Option<(u64, ReadFiles)> {
     })
 }
 
+/// Whether the page has its own file picker rather than a download-name prompt.
+pub fn has_save_dialog() -> bool {
+    web_sys::window().and_then(|window| js_sys::Reflect::get(&window, &"showSaveFilePicker".into()).ok())
+        .is_some_and(|value| value.is_function())
+}
+
+/// Saves a document through the browser's save dialog, or as a download when the browser has none.
+pub fn save_file(ticket: u64, document: u64, name: &str, same_file: bool, bytes: Vec<u8>) {
+    let request = Request {
+        ticket,
+        intent: Intent::Save {
+            document,
+            mode: if same_file { SaveMode::Save } else { SaveMode::SaveAs },
+            // A download never confirms the version; keep tracking the last written file for displacement.
+            download_baseline: DownloadBaseline::KeepLastFile,
+        },
+        destination: Destination::Pick,
+        name: name.to_owned(),
+        kind: tr!("Aha Flipbook document").to_string(),
+        bytes,
+    };
+    browser_write_queue::submit(request, |name, bytes| try_download(name, bytes).map_err(|e| format!("{e:?}")), move |ticket, saved| {
+        let outcome = match saved {
+            QueueOutcome::File { name, suggested_name, displaced } => SaveOutcome::File { name, suggested_name, displaced },
+            QueueOutcome::Cancelled => SaveOutcome::Cancelled,
+            QueueOutcome::Failed(e) => SaveOutcome::Failed(match e {
+                Error::IdentityUnknown => tr!("The browser could not verify which file was chosen.").into(),
+                Error::FileChanged => tr!("The document's file changed. Please save again.").into(),
+                Error::Browser(error) => error,
+            }),
+            QueueOutcome::Downloaded(name) => SaveOutcome::Downloaded(name),
+        };
+        SAVED.with(|s| s.borrow_mut().push((ticket, outcome)));
+        repaint();
+    });
+}
+
+/// The next save that ended.
+pub fn take_saved() -> Option<(u64, SaveOutcome)> {
+    SAVED.with(|s| {
+        let mut s = s.borrow_mut();
+        (!s.is_empty()).then(|| s.remove(0))
+    })
+}
+
 /// Offers `data` as a download named after `path`'s file name.
 pub fn download(path: &Path, data: &[u8]) {
     let name = path.file_name().map_or_else(|| "download".to_string(), |n| n.to_string_lossy().into_owned());
@@ -365,7 +414,10 @@ fn try_download(name: &str, data: &[u8]) -> Result<(), JsValue> {
     let revoke = Closure::once_into_js(move || {
         let _ = web_sys::Url::revoke_object_url(&url);
     });
-    window.set_timeout_with_callback_and_timeout_and_arguments_0(revoke.unchecked_ref(), 60_000)?;
+    if window.set_timeout_with_callback_and_timeout_and_arguments_0(revoke.unchecked_ref(), 60_000).is_err() {
+        // Cleanup failed to schedule, but the browser already took the download.
+        let _ = revoke.unchecked_into::<js_sys::Function>().call0(&JsValue::UNDEFINED);
+    }
     Ok(())
 }
 

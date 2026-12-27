@@ -228,6 +228,14 @@ fn session(app: &App, i: usize) -> Option<&Session> {
     Some(slot.parked.as_ref().map_or(&app.s, |p| &p.s))
 }
 
+/// The open document `origin` ([`Session::origin`]), in whatever tab it is now.
+pub fn session_of(app: &mut App, origin: u64) -> Option<&mut Session> {
+    if app.s.origin == origin {
+        return Some(&mut app.s);
+    }
+    app.tabs.slots.iter_mut().filter_map(|slot| slot.parked.as_mut()).map(|parked| &mut parked.s).find(|s| s.origin == origin)
+}
+
 /// What tab `i` shows.
 pub fn info(app: &App, i: usize) -> Option<TabInfo> {
     let slot = app.tabs.slots.get(i)?;
@@ -257,9 +265,9 @@ pub fn window_title(app: &App) -> String {
     format!("{} — {name}{}", crate::platform::name(), if app.s.is_dirty() { " •" } else { "" }) // i18n-exempt: the product name and the document's
 }
 
-/// Whether any open document has unsaved changes.
+/// Whether leaving would abandon changes or an unfinished write.
 pub fn any_dirty(app: &App) -> bool {
-    (0..app.tabs.len()).any(|i| session(app, i).is_some_and(Session::is_dirty))
+    app.saves.pending() || (0..app.tabs.len()).any(|i| session(app, i).is_some_and(Session::is_dirty))
 }
 
 /// The tabs with unsaved changes that still need a decision, in the bar's order.
@@ -461,7 +469,11 @@ fn already_open(app: &App, id: &str, params: &Value) -> Option<usize> {
 /// The shown document is the one the app started with, untouched: what is opened takes its
 /// place.
 fn gives_way(app: &App) -> bool {
-    app.tabs.slots.get(app.tabs.active).is_some_and(|s| s.placeholder) && app.s.path.is_none() && !app.s.is_dirty() && app.s.history_len() == 0
+    app.tabs.slots.get(app.tabs.active).is_some_and(|s| s.placeholder)
+        && !app.saves.pending_for(app.s.origin)
+        && app.s.path.is_none()
+        && !app.s.is_dirty()
+        && app.s.history_len() == 0
 }
 
 /// Runs a command that brings a document (New, Open, a recent file, a template, a restored
@@ -530,6 +542,7 @@ fn remove_parked(app: &mut App, id: u64) {
     }
     let slot = app.tabs.slots.remove(i);
     if let Some(mut p) = slot.parked {
+        app.saves.forget(p.s.origin);
         p.saver.finish(&p.s, true);
     }
     if i < app.tabs.active {
@@ -560,6 +573,7 @@ fn close_now(app: &mut App, id: u64) -> bool {
     }
     settle(app);
     // The last document: the window always has one.
+    app.saves.forget(app.s.origin);
     app.recovery.doc.finish(&app.s, true);
     app.recovery.doc = app.recovery.for_new_document();
     app.s.replace_document(Document::default(), None);
@@ -614,6 +628,9 @@ pub fn quit(app: &mut App) {
 /// The names of the documents the close question is about.
 pub fn asked_about(app: &App) -> Vec<String> {
     let Some(flow) = &app.tabs.closing else { return Vec::new() };
+    if app.saves.pending() {
+        return Vec::new();
+    }
     let all = infos(app);
     let named = |id: &u64| all.iter().find(|t| t.id == *id && t.dirty).map(|t| t.name.clone());
     if flow.quit { flow.ids.iter().filter_map(named).collect() } else { flow.ids.first().and_then(named).into_iter().collect() }
@@ -674,6 +691,11 @@ pub fn tick(app: &mut App, ctx: &egui::Context) {
         crate::ink::flush(app);
     }
     loop {
+        // A pending save can replace another tab's file. Hold even a clean tab until the result
+        // has been applied, then decide whether the document that would close is still saved.
+        if app.saves.pending() {
+            break;
+        }
         if flow.quit && (!flow.saving || flow.ids.is_empty()) {
             let ids = dirty_ids(app, &flow.discarded);
             if ids != flow.ids {

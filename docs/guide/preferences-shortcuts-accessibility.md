@@ -131,7 +131,7 @@ portable copy, `data/themes` beside the app). To check a file without opening Ah
 * **Timeline › Extra start gap** adds room before frame 1, on top of the room the playhead needs.
 * **Test Movie › Play Test Movie in a window of its own**: on by default. Turn it off to have the
   movie float inside the editor instead.
-* **File dialogs** are a desktop option. The web editor opens files through your browser and saves documents as downloads.
+* Desktop file dialog preferences don't affect the web editor. It uses your browser's save picker when available, and downloads otherwise. See [Save your work](getting-started.md#save-your-work).
 
 * **Files › Autosave** keeps a recovery copy of unsaved work. Choose how often (**Every** 30
   seconds to 10 minutes, 1 minute by default) and **Or after** a number of changes (25 by

@@ -1335,6 +1335,30 @@ pub fn deliver(files: Written) {
     }
 }
 
+/// Whether the browser has its own save dialog.
+pub fn has_save_dialog() -> bool {
+    #[cfg(target_arch = "wasm32")]
+    return crate::web::has_save_dialog();
+    #[cfg(not(target_arch = "wasm32"))]
+    false
+}
+
+/// In a browser: saves `document`, into the file chosen for it before (`same_file`) or one the user chooses now.
+/// Without a save dialog it downloads. How it ended comes later, from [`saved_file`] with this `ticket`.
+#[cfg_attr(not(target_arch = "wasm32"), allow(unused_variables))]
+pub fn save_file(ticket: u64, document: u64, name: &str, same_file: bool, bytes: Vec<u8>) {
+    #[cfg(target_arch = "wasm32")]
+    crate::web::save_file(ticket, document, name, same_file, bytes);
+}
+
+/// The next save the browser finished, with its ticket.
+pub fn saved_file() -> Option<(u64, crate::browser_save::Outcome)> {
+    #[cfg(target_arch = "wasm32")]
+    return crate::web::take_saved();
+    #[cfg(not(target_arch = "wasm32"))]
+    None
+}
+
 /// In a browser: what one command wrote, as one download. A single file goes as it is; several
 /// (a PNG or SVG sequence, a sprite sheet with its data, a publish) go in one ZIP, because a
 /// browser lets a page start only a few downloads in a row and silently drops the rest (Chrome

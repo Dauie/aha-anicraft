@@ -407,6 +407,8 @@ impl PolyStarOptions {
 }
 
 pub struct App {
+    /// Keys of a slow frame that wait for the next ones.
+    keystrokes: crate::keystrokes::Keystrokes,
     /// The live control port, with `--control` (ADR 0104).
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) remote: Option<crate::remote::Remote>,
@@ -712,6 +714,10 @@ pub struct App {
     /// one could not be made (the files then went one by one).
     web_archive: Option<String>,
     web_archive_failed: Option<String>,
+    /// Saves and exports go to the browser instead of a disk (tests turn it on).
+    pub(crate) in_browser: bool,
+    /// In a browser: the saves on their way.
+    pub(crate) saves: crate::browser_save::Saves,
     /// Paste looks at the system clipboard for a picture from another app (#263). Off in
     /// screenshot runs and tests, which must not depend on what this computer last copied.
     system_clipboard: bool,
@@ -1055,6 +1061,8 @@ impl App {
             copied: false,
             web_archive: None,
             web_archive_failed: None,
+            in_browser: platform::WEB,
+            saves: Default::default(),
             system_clipboard: !shot_mode && !platform::WEB,
             swallowed_paste: platform::SwallowedPaste::default(),
             last_revision: 0,
@@ -1076,6 +1084,7 @@ impl App {
             themes: Default::default(),
             themes_dir: None,
             theme_missing_said: None,
+            keystrokes: Default::default(),
             key_script: Default::default(),
             shot_ease_menu: std::cell::Cell::new(None),
             shot_click: std::cell::Cell::new(None),
@@ -1169,7 +1178,7 @@ impl App {
         Some(v)
     }
 
-    pub fn run(&mut self, id: &str, params: Value) -> Option<Value> {
+    pub fn run(&mut self, id: &str, mut params: Value) -> Option<Value> {
         if self.s.array_preview_active() && let Some(redo) = crate::array_panel::history_action(id) {
             return crate::array_panel::history_command(self, redo);
         }
@@ -1179,8 +1188,29 @@ impl App {
         // Strokes still on their way in are painted first: commands run in the order they
         // were asked for (ADR 0129).
         crate::ink::flush(self);
+        let saving = (self.in_browser && matches!(id, "file.save" | "file.save_as")).then(|| self.s.save_point());
+        if self.in_browser && id == "file.save" && params.get("path").is_none_or(Value::is_null)
+            && let Some(suggestion) = self.saves.suggestion(self.s.origin)
+        {
+            if !params.is_object() {
+                params = json!({});
+            }
+            params["path"] = json!(suggestion);
+        }
         let result = self.s.execute(id, &params);
-        if platform::WEB && id.starts_with("file.") {
+        if let Some(before) = saving {
+            if result.is_ok() {
+                if let Some(path) = self.s.path.clone()
+                    && let Some(bytes) = anicraft_engine::vfs::take_written_at(&path)
+                {
+                    crate::browser_save::start(self, id, before, &path, bytes);
+                } else {
+                    self.s.return_to(before);
+                    self.status_err(tr!("Could not save: no document data was written."));
+                    return None;
+                }
+            }
+        } else if self.in_browser && id.starts_with("file.") {
             // In a browser, what a save or an export wrote is in memory: hand it to the
             // browser as downloads (ADR 0036).
             // Several files (a sequence) leave as one ZIP: a browser drops most of a run of
@@ -3949,14 +3979,14 @@ impl App {
                 self.recovery.discarded(v["discarded"].as_str().unwrap_or(""));
                 self.status_ok(tr!("Discarded the autosaved copy"));
             }
+            // The browser has yet to say how it ended (`browser_save`).
+            "file.save" | "file.save_as" if self.in_browser => {}
             "file.save" | "file.save_as" => {
                 // The start screen's picture of it (ADR 0059).
                 if let Some(saved) = v["saved"].as_str() {
                     crate::recent::capture(self, std::path::Path::new(saved));
                 }
-                // In a browser the file goes to the downloads (ADR 0036).
-                let path = v["saved"].as_str().unwrap_or("");
-                self.status_ok(if platform::WEB { tr!("Saved {path} to your downloads", path = path) } else { tr!("Saved {path}", path = path) });
+                self.status_ok(tr!("Saved {path}", path = v["saved"].as_str().unwrap_or("")));
             }
             "data.import_table" => crate::data_ui::imported(self, v),
             "data.unbind" => {
@@ -4447,6 +4477,12 @@ impl App {
                 platform::pick_file(id);
                 return;
             }
+            if matches!(id, "file.save" | "file.save_as") && platform::has_save_dialog() {
+                // The browser's own dialog asks for the name and about replacing a file.
+                self.playing = false;
+                self.perform(id, json!({key: text, "confirm": true}));
+                return;
+            }
             if is_file && self.prefs.native_dialogs && self.shot.is_none() && !platform::WEB {
                 // The platform's own dialog, shown at the end of the frame (it needs the
                 // window); the answer runs the command in a later frame. One at a time.
@@ -4491,6 +4527,9 @@ impl App {
     /// The name Save As offers: the document's own file, or for an unsaved import an
     /// `.anicraft` of the same name beside the Animate file (ADR 0009), else a placeholder.
     pub(crate) fn save_suggestion(&self) -> String {
+        if self.in_browser && let Some(suggestion) = self.saves.suggestion(self.s.origin) {
+            return suggestion.to_owned();
+        }
         match (&self.s.path, &self.s.imported) {
             (Some(p), _) => p.display().to_string(),
             (None, Some(import)) => import.save_as.display().to_string(),
@@ -5063,7 +5102,10 @@ impl App {
     /// Help › Project Files: where the docs, source and saved files live, with buttons to open them.
     fn files_window(&mut self, ctx: &egui::Context) {
         let mut open = self.show_files;
+        #[cfg(not(target_arch = "wasm32"))]
         let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+        #[cfg(target_arch = "wasm32")]
+        let root = PathBuf::from("aha-flipbook");
         let entries: [(&str, PathBuf); 12] = [
             (tr!("Project folder"), root.clone()),
             (tr!("Requirements & technology"), root.join("docs").join("requirements.md")),
@@ -5239,6 +5281,7 @@ impl eframe::App for App {
     /// pressed and released over two frames before they begin, as a person's would be, then a
     /// scroll to the end of what it opened.
     fn raw_input_hook(&mut self, ctx: &egui::Context, raw: &mut egui::RawInput) {
+        self.keystrokes.hand_over(ctx, raw, crate::keystrokes::Place::of(ctx));
         // Native focus loss does not send a click outside the menu.
         if raw.events.iter().any(|event| matches!(event, egui::Event::WindowFocused(false))) {
             egui::Popup::close_all(ctx);
@@ -5370,6 +5413,7 @@ impl App {
         if let Some(p) = platform::picked_file() {
             self.open_picked(p);
         }
+        crate::browser_save::tick(self);
         // Documents the system handed over while running (macOS: Finder, the Dock; ADR 0062).
         for r in platform::take_requests() {
             // Not while a file dialog is up (a sheet on macOS, the plug-in Browse… one too): its
